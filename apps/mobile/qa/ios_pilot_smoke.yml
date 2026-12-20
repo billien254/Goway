@@ -1,0 +1,59 @@
+appId: dev.goway.pilot
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: 'SIMULATED PILOT'
+    timeout: 20000
+- scrollUntilVisible:
+    element: 'Show sample route'
+    direction: DOWN
+- tapOn: 'Show sample route'
+- scrollUntilVisible:
+    element: '(?s).*7\.4 km · 22 min.*'
+    direction: DOWN
+- scrollUntilVisible:
+    element: 'Walking'
+    direction: UP
+- tapOn: 'Walking'
+- scrollUntilVisible:
+    element: 'No route selected yet\.'
+    direction: DOWN
+- scrollUntilVisible:
+    element: 'Show sample route'
+    direction: UP
+- tapOn: 'Show sample route'
+- scrollUntilVisible:
+    element: 'No sample route for that combination\..*'
+    direction: DOWN
+- scrollUntilVisible:
+    element: 'Business'
+    direction: UP
+- tapOn: 'Business'
+- scrollUntilVisible:
+    element: 'Business trip ledger'
+    direction: DOWN
+- scrollUntilVisible:
+    element: 'Actual: 75 min · Distance:.*'
+    direction: DOWN
+- scrollUntilVisible:
+    element: 'Commercial'
+    direction: UP
+- tapOn: 'Commercial'
+- scrollUntilVisible:
+    element: 'Efficiency: 10\.0 L/100 km'
+    direction: DOWN
+- scrollUntilVisible:
+    element: 'Cost per kilometer: 18\.00 KSh/km'
+    direction: DOWN
+- scrollUntilVisible:
+    element: '(?s).*GW-309 · City courier · Offline.*'
+    direction: UP
+- tapOn: '(?s).*GW-309 · City courier · Offline.*'
+- scrollUntilVisible:
+    element: 'GW-309 · Trip detail'
+    direction: DOWN
+- scrollUntilVisible:
+    element: 'Efficiency: Unavailable'
+    direction: DOWN
+- assertVisible: 'Cost per kilometer: Unavailable'
