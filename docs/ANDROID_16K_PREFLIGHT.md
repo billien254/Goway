@@ -11,3 +11,7 @@ The proven Android pilot emulator check uses a single x86_64 debug APK and does 
 ## Final Google Play gate
 
 Follow [Android’s 16 KB guidance](https://developer.android.com/guide/practices/page-sizes) and [64-bit guidance](https://developer.android.com/google/play/requirements/64-bit). Before submitting the actual signed App Bundle, verify the AAB configuration with bundletool (look for `PAGE_ALIGNMENT_16K` when using uncompressed libraries), inspect the actual delivered ARM64 native libraries and check ZIP alignment of the generated APKs. Run the signed build on a physical ARM64 Android device in a verified 16 KB environment with compatibility mode off, then repeat the gate after native dependencies or packaging changes. Check the current Play SDK and ABI requirements at submission. Debug/emulator evidence is not release signing, a store upload, or review approval.
+
+## First native preflight evidence
+
+[Run 50662741823](https://github.com/billien254/Goway/actions/runs/50662741823) verified 17 native libraries per architecture and passed the APK ZIP-alignment check. The debug app installed on the verified 16 KB x86_64 system with backcompat off, but Android showed a first-launch permission dialog instead of the fixture screen. The UI assertion did not pass. The follow-up explicitly declines known Android system permission buttons on the disposable emulator, never grants a permission, and still requires actual fixture assertions. Review the merged manifest and verify first-launch permissions on the signed release candidate separately.

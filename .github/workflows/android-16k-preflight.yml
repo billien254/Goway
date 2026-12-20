@@ -111,7 +111,7 @@ jobs:
           emu_pid=$!
           cleanup() {
             result=$?
-            if (( result != 0 )); then tail -n 40 "$RUNNER_TEMP/goway-emulator.log"; fi
+            if (( result != 0 )); then tail -n 40 "$RUNNER_TEMP/goway-emulator.log" | grep -v 'androidboot.qemu.adb.pubkey' || true; fi
             adb emu kill >/dev/null 2>&1 || true
             kill "$emu_pid" 2>/dev/null || true
           }
@@ -145,5 +145,6 @@ jobs:
           test -z "$(adb reverse --list)"
           adb install apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk
           adb shell am start -W -n dev.goway.pilot/.MainActivity
+          python3 apps/mobile/qa/android_first_launch.py
           python3 apps/mobile/qa/android_smoke.py
           printf '%s\n' 'Android 17 x86_64 emulator: PAGE_SIZE=16384, backcompat disabled, offline fixture smoke passed. ARM64 runtime and final AAB not tested.' >> "$GITHUB_STEP_SUMMARY"
