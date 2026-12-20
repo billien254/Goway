@@ -16,3 +16,5 @@ Review [the workspace endpoint and staging runbook](STAGING_IDENTITY.md). Reuse 
 Capture the actual result of the disposable workspace run before claiming local Auth or PostgREST coverage. Keep that evidence separate from hosted staging, which needs an approved project and synthetic hosted users.
 
 After reviewing the invitation-only sign-in checkpoint, verify the exact hosted origin and gateway, apply the migration to approved staging, and test synthetic accounts for refresh/expiry, role changes and revocation, sign-out and retry limits. Keep routing and telemetry detached until those controls and permissions are verified. The local browser adapter is not a hosted project.
+
+Check the exact Android emulator run for native build and UI evidence. If it fails, fix the first observed issue and rerun only the disposable workflow. iOS Simulator and Android/iOS physical device QA remain independent.

@@ -54,3 +54,7 @@ The [local runbook](STAGING_IDENTITY.md#disposable-local-integration) documents 
 ### Stage 5 checkpoint: invitation-only web sign-in
 
 A separate, opt-in web flow lets synthetic accounts sign in, list their active RLS-scoped workspaces, choose a workspace with a fresh authorization check, and sign out. The pilot fixture app and mobile source remain unchanged. See [the sign-in instructions and unverified gates](STAGING_IDENTITY.md#invitation-only-web-sign-in-preview). Hosted service behavior, user onboarding, deletion, and native device verification are not complete.
+
+### Android native smoke gate
+
+The [Android emulator runbook](ANDROID_EMULATOR_QA.md) documents a small-screen, large-text fixture check on an installed debug APK. Record its evidence in the linked GitHub run; the automation alone does not prove a native pass. This gate does not change the open hosted identity, physical-device or commercial release gates.
