@@ -26,3 +26,12 @@ No packages were installed. There is no app to build or test yet. The separate W
 - Initial product and engineering constraints captured in [PROJECT_DECISIONS.md](PROJECT_DECISIONS.md).
 - Resume instructions in [NEXT_SESSION.md](NEXT_SESSION.md).
 - Next: Stage 1, Master Product Specification. No app scaffolding, provider setup, or deployment was started.
+
+## Stage 1: Master Product Specification
+
+Stage 0 evidence was rechecked. [PR #1](https://github.com/billien254/Goway/pull/1) contains its documentation checkpoint; this change builds on that branch without altering `main`.
+
+- **Deliverable:** [Master Product Specification](MASTER_PRODUCT_SPECIFICATION.md), including product vision, users, journeys, three experiences, pilot scope, requirements, privacy, integration gates, revenue hypotheses and acceptance criteria.
+- **Verification:** reviewed against the stage brief and confirmed that fleet movement, fuel and trip timing have objective acceptance cases. Verified that requirements distinguish proposed behavior, synthetic data and external dependencies. No application tests were run because this is a documentation stage.
+- **Open:** pilot geography beyond the proposed Nairobi area, provider coverage and terms, telemetry sources, tier pricing, workplace tracking/privacy review and any unpublished local work.
+- **Next:** Stage 2 architecture and system design. No dependencies, app code, live services or deployments were added.
