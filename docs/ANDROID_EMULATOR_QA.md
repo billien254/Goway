@@ -1,6 +1,6 @@
 # Android emulator smoke check
 
-The **Android pilot emulator smoke test** workflow runs only on a push to `test/android-pilot-smoke` in the public GoWay repository. It uses a standard Ubuntu x64 runner, Android API 36 x86_64 emulator (compile API 37), hardware acceleration when available, JDK 17 and Node 24. It does not use EAS, a Play account, hosted credentials, a physical phone, or any production signing keys.
+The **Android pilot emulator smoke test** workflow runs only on a push to `test/android-pilot-smoke` in the public GoWay repository. It uses a standard Ubuntu x64 runner, Android API 36 x86_64 emulator (compile API 37.0), hardware acceleration when available, JDK 21 and Node 24. It does not use EAS, a Play account, hosted credentials, a physical phone, or any production signing keys.
 
 The job generates a disposable Expo native project, produces a debug APK embedding the app's JavaScript so it can start without Metro, and installs it into a clean, network-disabled emulator. The generated project, APK and debug signing material are not committed or published. No artifacts are uploaded. The preview ID is `dev.goway.pilot`, not a commercial store identifier.
 

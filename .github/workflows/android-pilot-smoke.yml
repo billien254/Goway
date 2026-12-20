@@ -28,20 +28,37 @@ jobs:
         with:
           node-version: '24'
           package-manager-cache: false
-      - name: Verify disk and Android runner prerequisites
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Prepare Android SDK tooling
         shell: bash
         run: |
           df -h "$RUNNER_TEMP"
-          test "$(df -Pk "$RUNNER_TEMP" | tail -1 | awk '{print $4}')" -ge 12582912
-          test -x "$JAVA_HOME_17_X64/bin/java"
-          echo "JAVA_HOME=$JAVA_HOME_17_X64" >> "$GITHUB_ENV"
-          command -v sdkmanager
-          command -v avdmanager
-          command -v adb
+          if [ "$(df -Pk "$RUNNER_TEMP" | tail -1 | awk '{print $4}')" -lt 12582912 ]; then
+            echo "::error::Not enough runner disk for the Android SDK and APK."
+            exit 1
+          fi
+          sdk="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          if ! test -s "$sdk/licenses/android-sdk-license"; then
+            echo "::error::The runner Android SDK does not have its standard platform license prepared."
+            exit 1
+          fi
+          kit="$RUNNER_TEMP/goway-cmdline"
+          mkdir -p "$kit"
+          curl --fail --silent --show-error --location --retry 2 \
+            https://dl.google.com/android/repository/commandlinetools-linux-17093898_latest.zip -o "$kit/tools.zip"
+          printf '%s  %s\n' 'c71a5ad028f8cd0ed744b0876beb0007f93d082a7ba3e215685bb2b6420da9d3' "$kit/tools.zip" | sha256sum --check --status
+          unzip -q "$kit/tools.zip" -d "$kit"
+          printf 'ANDROID_HOME=%s\nANDROID_SDK_ROOT=%s\n' "$sdk" "$sdk" >> "$GITHUB_ENV"
+          printf '%s\n' "$kit/cmdline-tools/bin" "$sdk/platform-tools" >> "$GITHUB_PATH"
+          java -version
       - name: Install Android compile platform
         shell: bash
         run: |
-          sdkmanager --install "platforms;android-37"
+          sdkmanager --sdk_root="$ANDROID_HOME" --install "platforms;android-37.0" "build-tools;37.0.0"
+          test -s "$ANDROID_HOME/platforms/android-37.0/android.jar"
       - name: Install pinned app dependencies
         run: npm ci --no-audit --no-fund
       - name: Build self-contained Android debug APK
@@ -62,7 +79,7 @@ jobs:
           ./gradlew :app:assembleDebug -PreactNativeArchitectures=x86_64 --no-daemon --max-workers=2
           unzip -l app/build/outputs/apk/debug/app-debug.apk | grep 'assets/index.android.bundle'
       - name: Install Android emulator and system image
-        run: sdkmanager --install "platform-tools" "emulator" "$ANDROID_IMAGE"
+        run: sdkmanager --sdk_root="$ANDROID_HOME" --install "platform-tools" "emulator" "$ANDROID_IMAGE"
       - name: Launch offline and exercise the mobile pilot
         shell: bash
         run: |
