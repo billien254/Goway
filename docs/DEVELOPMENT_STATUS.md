@@ -58,3 +58,7 @@ A separate, opt-in web flow lets synthetic accounts sign in, list their active R
 ### Android native smoke gate
 
 The [Android emulator runbook](ANDROID_EMULATOR_QA.md) documents a small-screen, large-text fixture check on an installed debug APK. Record its evidence in the linked GitHub run; the automation alone does not prove a native pass. This gate does not change the open hosted identity, physical-device or commercial release gates.
+
+### iOS native simulator gate
+
+See the [simulator runbook](IOS_SIMULATOR_QA.md) for build, native launch resource, cold launch and fixture-test steps. Record evidence on the tested CI commit; a proposed workflow does not verify iOS behavior. Physical devices, hosted staging and store signing remain open.

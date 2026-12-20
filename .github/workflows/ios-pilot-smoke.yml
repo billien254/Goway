@@ -1,0 +1,97 @@
+name: iOS pilot simulator smoke test
+on:
+  push:
+    branches: [test/ios-pilot-smoke]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: goway-ios-smoke-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ios-smoke:
+    if: github.repository == 'billien254/Goway' && !github.event.repository.private
+    # Standard GitHub-hosted Apple Silicon image (not the xlarge runner).
+    runs-on: xcode-27
+    timeout-minutes: 40
+    env:
+      CI: '1'
+      EXPO_NO_TELEMETRY: '1'
+      COCOAPODS_DISABLE_STATS: 'true'
+      MAESTRO_CLI_NO_ANALYTICS: '1'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Verify Xcode and select an installed iPhone simulator
+        shell: bash
+        run: |
+          xcodebuild -version
+          xcodebuild -showsdks
+          pod --version
+          test "$(uname -m)" = arm64
+          udid="$(xcrun simctl list -j | python3 apps/mobile/qa/ios_simulator.py select)"
+          printf 'GOWAY_SIM_UDID=%s\n' "$udid" >> "$GITHUB_ENV"
+      - name: Install pinned app dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Generate the disposable iOS project
+        working-directory: apps/mobile
+        run: |
+          ../../node_modules/.bin/expo prebuild --platform ios --no-install
+          pod install --project-directory=ios
+      - name: Build simulator app and inspect the native launch resource
+        working-directory: apps/mobile
+        shell: bash
+        run: |
+          shopt -s nullglob
+          workspaces=(ios/*.xcworkspace)
+          test "${#workspaces[@]}" -eq 1
+          workspace="${workspaces[0]}"
+          scheme="$(basename "$workspace" .xcworkspace)"
+          derived="$RUNNER_TEMP/goway-derived"
+          xcodebuild -quiet -workspace "$workspace" -scheme "$scheme" -configuration Release \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$derived" ARCHS=arm64 CODE_SIGNING_ALLOWED=NO build
+          app="$(python3 qa/ios_simulator.py inspect "$derived/Build/Products/Release-iphonesimulator")"
+          printf 'GOWAY_SIM_APP=%s\n' "$app" >> "$GITHUB_ENV"
+          printf '%s\n' 'iOS 27+ simulator app built with bundled JS and a compiled native launch storyboard.' >> "$GITHUB_STEP_SUMMARY"
+      - name: Install and cold launch without Metro
+        shell: bash
+        run: |
+          xcrun simctl boot "$GOWAY_SIM_UDID"
+          python3 - <<'PY'
+          import os
+          import subprocess
+          subprocess.run(["xcrun", "simctl", "bootstatus", os.environ["GOWAY_SIM_UDID"], "-b"],
+                         check=True, timeout=180)
+          PY
+          xcrun simctl install "$GOWAY_SIM_UDID" "$GOWAY_SIM_APP"
+          xcrun simctl launch "$GOWAY_SIM_UDID" dev.goway.pilot
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Install pinned Maestro CLI
+        shell: bash
+        run: |
+          kit="$RUNNER_TEMP/goway-maestro"
+          mkdir -p "$kit"
+          curl --fail --silent --show-error --location --retry 2 \
+            https://github.com/mobile-dev-inc/Maestro/releases/download/cli-2.14.0/maestro.zip -o "$kit/maestro.zip"
+          printf '%s  %s\n' '8ec4d45b57d8fe1cabac5063fba93fe8badd1b0768a01918be2c192b28b96500' "$kit/maestro.zip" | shasum -a 256 -c -
+          unzip -q "$kit/maestro.zip" -d "$kit"
+          test -x "$kit/maestro/bin/maestro"
+          printf '%s\n' "$kit/maestro/bin" >> "$GITHUB_PATH"
+      - name: Exercise Personal, Business and Commercial fixtures
+        run: |
+          maestro --device "$GOWAY_SIM_UDID" test apps/mobile/qa/ios_pilot_smoke.yml
+          printf '%s\n' 'iOS Simulator fixture interactions passed. Physical devices and App Store signing were not tested.' >> "$GITHUB_STEP_SUMMARY"
+      - name: Shut down the simulator
+        if: always() && env.GOWAY_SIM_UDID != ''
+        run: xcrun simctl shutdown "$GOWAY_SIM_UDID" || true
