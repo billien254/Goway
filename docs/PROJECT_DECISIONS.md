@@ -28,3 +28,7 @@ See the [Master Product Specification](MASTER_PRODUCT_SPECIFICATION.md) for scop
 ### Stage 5: Keep disposable and hosted evidence separate
 
 Exercise real Auth and PostgREST using synthetic users on an isolated standard CI runner before using hosted credentials. Scope the public workflow to its own branch with read-only repository permissions, no uploaded logs or artifacts, and no deployment. This gives repeatable workspace isolation evidence without treating the local services as a hosted staging substitute.
+
+### Stage 5: Separate staging entry point
+
+Keep invitation-only web sessions under a dedicated staging route and server-only configuration instead of adding public signup or credential storage to the demo. Re-check current workspace membership on selection; no chosen workspace is a durable grant. Use standard Supabase SSR session handling, not an app-defined token protocol.

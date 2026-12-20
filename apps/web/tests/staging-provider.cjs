@@ -1,0 +1,38 @@
+// Installed only in the local browser test server process. No network provider is contacted.
+const realFetch = globalThis.fetch;
+const origin = 'https://gowayfixture.supabase.co';
+const actor = '6cf04d60-2da8-4b53-8394-ec8cd8097fe1';
+const alpha = '83bc0d09-6f84-40b2-b9aa-104b5fe3a680';
+const beta = '9e0a7118-e94e-4443-adc4-3d9e96a39d36';
+const user = { id: actor, email: 'pilot@example.test', aud: 'authenticated', role: 'authenticated', user_metadata: {} };
+const segment = object => Buffer.from(JSON.stringify(object)).toString('base64url');
+const response = (body, status = 200) => Response.json(body, { status });
+const access = [segment({ alg: 'HS256', typ: 'JWT' }),
+  segment({ sub: actor, exp: Math.floor(Date.now() / 1000) + 3600 }), 'testfixture'].join('.');
+globalThis.fetch = async (input, init) => {
+  const url = new URL(input instanceof Request ? input.url : input);
+  if (url.origin !== origin) return realFetch(input, init);
+  const req = new Request(input, init);
+  if (url.pathname === '/auth/v1/token' && url.searchParams.get('grant_type') === 'password' && req.method === 'POST') {
+    const { email, password } = await req.json();
+    if (email !== user.email || password !== 'fixture-only-password') return response({ msg: 'Invalid login credentials' }, 400);
+    return response({ access_token: access, refresh_token: 'fixture-refresh-placeholder', token_type: 'bearer',
+      expires_in: 3600, user });
+  }
+  if (req.headers.get('authorization') !== 'Bearer ' + access) return response({ msg: 'Invalid session' }, 401);
+  if (url.pathname === '/auth/v1/user' && req.method === 'GET') return response(user);
+  if (url.pathname === '/auth/v1/logout' && req.method === 'POST') return new Response(null, { status: 204 });
+  if (url.pathname === '/rest/v1/memberships' && url.searchParams.get('user_id') === 'eq.' + actor &&
+      url.searchParams.get('active') === 'eq.true') {
+    const org = url.searchParams.get('organization_id');
+    // Beta models an assignment seen while listing, then revoked before selection.
+    if (!org) return response([{ organization_id: alpha }, { organization_id: beta }]);
+    return response(org === 'eq.' + alpha ? [{ organization_id: alpha, user_id: actor, active: true, role: 'dispatcher' }] : []);
+  }
+  if (url.pathname === '/rest/v1/organizations') {
+    if (url.searchParams.get('id') === 'eq.' + alpha) return response([{ id: alpha, name: 'Fixture Alpha' }]);
+    if (url.searchParams.get('id')?.startsWith('in.')) return response([{ id: alpha, name: 'Fixture Alpha' },
+      { id: beta, name: 'Fixture Beta' }]);
+  }
+  return response({ msg: 'Unrecognized test request' }, 500);
+};
