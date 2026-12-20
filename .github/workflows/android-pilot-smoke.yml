@@ -1,0 +1,98 @@
+name: Android pilot emulator smoke test
+on:
+  push:
+    branches: [test/android-pilot-smoke]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: goway-android-smoke-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android-smoke:
+    if: github.repository == 'billien254/Goway' && !github.event.repository.private
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      CI: '1'
+      EXPO_NO_TELEMETRY: '1'
+      ANDROID_SERIAL: emulator-5554
+      ANDROID_IMAGE: system-images;android-36;google_apis;x86_64
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Verify disk and Android runner prerequisites
+        shell: bash
+        run: |
+          df -h "$RUNNER_TEMP"
+          test "$(df -Pk "$RUNNER_TEMP" | tail -1 | awk '{print $4}')" -ge 12582912
+          test -c /dev/kvm
+          sudo chgrp "$(id -gn)" /dev/kvm
+          sudo chmod g+rw /dev/kvm
+          test -r /dev/kvm && test -w /dev/kvm
+          test -x "$JAVA_HOME_17_X64/bin/java"
+          echo "JAVA_HOME=$JAVA_HOME_17_X64" >> "$GITHUB_ENV"
+          command -v sdkmanager
+          command -v avdmanager
+          command -v adb
+      - name: Install Android platform and emulator image
+        shell: bash
+        run: |
+          sdkmanager --install "platforms;android-37" "platform-tools" "emulator" "$ANDROID_IMAGE"
+          "$ANDROID_HOME/emulator/emulator" -accel-check
+      - name: Install pinned app dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Build self-contained Android debug APK
+        working-directory: apps/mobile
+        shell: bash
+        run: |
+          ../../node_modules/.bin/expo prebuild --platform android --no-install
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("android/app/build.gradle")
+          original = p.read_text()
+          if original.count("\nreact {") != 1 or any(
+              line.strip().startswith("debuggableVariants =") for line in original.splitlines()):
+              raise SystemExit("Expo Gradle template changed; review offline debug bundling.")
+          p.write_text(original.replace("\nreact {", "\nreact {\n    debuggableVariants = []", 1))
+          PY
+          cd android
+          ./gradlew :app:assembleDebug -PreactNativeArchitectures=x86_64 --no-daemon --max-workers=2
+          unzip -l app/build/outputs/apk/debug/app-debug.apk | grep 'assets/index.android.bundle'
+      - name: Launch offline and exercise the mobile pilot
+        shell: bash
+        run: |
+          printf '%s\n' no | avdmanager create avd --name goway_ci --package "$ANDROID_IMAGE"
+          "$ANDROID_HOME/emulator/emulator" @goway_ci -port 5554 -no-window -no-audio \
+            -no-snapshot -no-boot-anim -gpu swiftshader_indirect -memory 2048 > "$RUNNER_TEMP/goway-emulator.log" 2>&1 &
+          trap 'adb emu kill >/dev/null 2>&1 || true' EXIT
+          timeout 150 adb wait-for-device
+          for attempt in $(seq 1 90); do
+            [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = '1' ] && break
+            sleep 2
+          done
+          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = '1'
+          test "$(adb shell getprop ro.kernel.qemu | tr -d '\r')" = '1'
+          adb shell getprop ro.build.version.sdk
+          adb shell wm size 720x1280
+          adb shell wm density 320
+          adb shell settings put system font_scale 1.3
+          test "$(adb shell settings get system font_scale | tr -d '\r')" = '1.3'
+          adb shell input keyevent KEYCODE_WAKEUP
+          adb shell wm dismiss-keyguard
+          adb shell cmd connectivity airplane-mode enable
+          test "$(adb shell settings get global airplane_mode_on | tr -d '\r')" = '1'
+          adb shell svc wifi disable
+          adb shell svc data disable
+          test -z "$(adb reverse --list)"
+          adb install apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk
+          adb shell am start -W -n dev.goway.pilot/.MainActivity
+          python3 apps/mobile/qa/android_smoke.py
+          printf '%s\n' 'Android API 36 emulator: bundled debug APK installed; mobile fixture smoke test passed. Physical devices and store signing were not tested.' >> "$GITHUB_STEP_SUMMARY"
