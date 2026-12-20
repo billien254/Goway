@@ -24,3 +24,7 @@ See the [Master Product Specification](MASTER_PRODUCT_SPECIFICATION.md) for scop
 - The internal EAS preview profile is not a submission flow. Wait for owner-controlled accounts, release identifiers, commercial terms and privacy review before enabling production profiles.
 
 - Stage 5: keep workspace selection stateless and web-server-verified. Verify the bearer with hosted Supabase Auth before RLS-protected reads, use only a publishable key, and disable the endpoint with no approved project configuration. Do not wire the demo views to production identity or infer account creation, sign-out or deletion support from this endpoint.
+
+### Stage 5: Keep disposable and hosted evidence separate
+
+Exercise real Auth and PostgREST using synthetic users on an isolated standard CI runner before using hosted credentials. Scope the public workflow to its own branch with read-only repository permissions, no uploaded logs or artifacts, and no deployment. This gives repeatable workspace isolation evidence without treating the local services as a hosted staging substitute.

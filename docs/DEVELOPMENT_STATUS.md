@@ -46,3 +46,7 @@ Stage 0 evidence was rechecked. [PR #1](https://github.com/billien254/Goway/pull
 ## Stage 5 checkpoint: staging workspace access
 
 Implemented a server-side, fail-closed workspace lookup in the web app. The public fixture screens and mobile source remain unchanged. Tests cover provider-rejected sessions, changing roles, invalid selectors, tenant boundaries, revoked membership and provider errors using synthetic responses. No live project, account enrollment, or device QA was performed. See [STAGING_IDENTITY.md](STAGING_IDENTITY.md).
+
+### Stage 5 verification gate: disposable Auth and PostgREST
+
+The [local runbook](STAGING_IDENTITY.md#disposable-local-integration) documents a synthetic two-organization test. The proposed CI job uses a single disposable Linux runner; hosted validation and native device verification remain open. Consult the GitHub run for evidence on the exact commit rather than assuming the workflow itself proves the check passed.
