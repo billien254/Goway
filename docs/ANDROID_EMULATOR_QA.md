@@ -15,3 +15,7 @@ The script uses Android accessibility text and scrolling through the installed n
 Follow the [Expo local native build guide](https://docs.expo.dev/guides/local-app-development/) or use the checked-in workflow on its exact branch. The workflow sets its own emulator profile, installs a standalone debug APK and refuses to run the smoke script without a verified disposable emulator. Never point it at a customer or personal phone. Record the run URL and matching commit after both native build and UI checks pass; linting the workflow, building a JS bundle alone or an absent/skipped run are not native UI results.
 
 If KVM is unavailable, the runner builds the APK before attempting a bounded software emulator run. That [Android debug option](https://developer.android.com/studio/run/emulator-commandline) is slow and unsupported. Record the precise failed step if it does not complete. No paid-runner fallback.
+
+## Verified build evidence
+
+[Run 50650333084](https://github.com/billien254/Goway/actions/runs/50650333084) on commit `4f285bf691a0691298dbb3f65875e04b8ab596bb` built the native Android debug APK and confirmed the bundled JavaScript was present. Hardware acceleration and the system image were available, but the AVD manager looked outside the SDK directory. The UI test did not run. The follow-up places the pinned tools inside the SDK tree, as described in [Android's command-line tools setup](https://developer.android.com/tools/sdkmanager), and requires separate verification on the corrected commit.
