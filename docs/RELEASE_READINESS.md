@@ -41,3 +41,7 @@ Confirm whether the owner already has Apple Developer and Google Play Console ac
 ### Upcoming Apple SDK and launch-screen gate
 
 [Apple's submission page](https://developer.apple.com/app-store/submitting/) says iOS uploads starting April 2027 require the iOS 27 SDK or later and a minimum deployment target of iOS 15 or later. Verify the final archive rather than inferring the settings from Expo source. Confirm a native launch screen per [Apple TN3208](https://developer.apple.com/documentation/technotes/tn3208-preparing-your-apps-launch-screen-to-meet-app-store-requirements), and visually check the startup experience on the actual release candidate. The [simulator inspection and fixture test](IOS_SIMULATOR_QA.md) can catch missing resources, but do not replace signed device testing or store review.
+
+### Android 64-bit packages and 16 KB memory pages
+
+Follow the [Android 16 KB preflight and final AAB/ARM64 device gate](ANDROID_16K_PREFLIGHT.md). A regular x86_64 emulator pass does not certify ARM64 packaging, 16 KB device behavior, or the signed deliverable.
