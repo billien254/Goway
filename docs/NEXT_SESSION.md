@@ -20,3 +20,5 @@ After reviewing the invitation-only sign-in checkpoint, verify the exact hosted 
 Check the exact Android emulator run for native build and UI evidence. If it fails, fix the first observed issue and rerun only the disposable workflow. iOS Simulator and Android/iOS physical device QA remain independent.
 
 Verify the iOS Simulator build, launch resource and fixture interaction results independently against the exact workflow commit. Validate the launch screen again on a signed release candidate before submission.
+
+Record the Android 16 KB preflight's ARM64/x86_64 ELF and ZIP results separately from the 16 KB x86_64 runtime result. Repeat alignment on the actual signed Android bundle and generated APKs and check a physical ARM64 device before Play submission.
