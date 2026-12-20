@@ -42,3 +42,7 @@ Stage 0 evidence was rechecked. [PR #1](https://github.com/billien254/Goway/pull
 - Stage 3 includes a read-only PostgreSQL/RLS migration and embedded tests; real Supabase deployment, production writes, telemetry, backups and deletion remain unverified.
 - Stage 4 includes the [UX foundation](UX_FOUNDATION.md), Next.js web app and Expo iOS/Android source. All route, movement and fuel values are fixtures. No customer accounts, production app signing, public release or live data providers are enabled.
 - See [VERIFICATION.md](VERIFICATION.md) for this change's evidence and [RELEASE_READINESS.md](RELEASE_READINESS.md) for launch gates. Application code and documentation are proposed on a feature branch, not on `main`.
+
+## Stage 5 checkpoint: staging workspace access
+
+Implemented a server-side, fail-closed workspace lookup in the web app. The public fixture screens and mobile source remain unchanged. Tests cover provider-rejected sessions, changing roles, invalid selectors, tenant boundaries, revoked membership and provider errors using synthetic responses. No live project, account enrollment, or device QA was performed. See [STAGING_IDENTITY.md](STAGING_IDENTITY.md).

@@ -8,3 +8,7 @@ The staged pilot branch `build/pilot-foundation` builds on the Stage 1 spec bran
 2. Close outstanding mobile/UX or security issues from the current review. Resolve or mitigate the Expo dependency advisories for a release candidate. Run `npm ci` and the verification commands in [README](../README.md) before staging changes.
 3. Build a narrowly scoped Stage 5 slice: authentication, membership resolution and workspace switching, fail-closed on missing configuration. Add server-side checks and tests for no/authenticated/expired session, tampered workspace IDs, role changes, cross-tenant access and revocation. Do not collect real location, onboard customers, or add billing. Use a disposable, owner-approved staging project when available; keep any service keys out of Git and chat.
 4. Finish staging validation, then route-provider and authorized telemetry work. Before signed store testing, confirm the owner accounts, approved IDs and platform policies from the release checklist. Use a stacked feature branch, verified tests and a draft PR for each reviewed checkpoint.
+
+## After the staging identity checkpoint
+
+Review [the workspace endpoint and staging runbook](STAGING_IDENTITY.md). Reuse the fail-closed verification path, then implement approved staging sign-in and workspace client integration with synthetic accounts. Test hosted RLS, refresh/sign-out policy and account deletion before live-data work. Confirm the legal publisher and name clearance in parallel without buying assets, opening permanent store records or publishing.
