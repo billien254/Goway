@@ -15,3 +15,10 @@
 - **Rejected for the first pilot:** simultaneous national rollout, live billing, and introducing live tracking before consent, isolation and data quality checks. These increase launch risk before the core journeys are proven.
 
 See the [Master Product Specification](MASTER_PRODUCT_SPECIFICATION.md) for scope and acceptance.
+
+## Pilot foundation decisions
+
+- Use Next.js on web and Expo/React Native on mobile, with one pure TypeScript domain package shared by both. Synthetic fixtures have a fixed clock and do not collect location or require third-party accounts.
+- Keep the first data migration read-only from client roles. Stage 3 establishes membership-scoped reads and constraints, not feature-complete identity or fleet ingestion. Defer real coordinates, provider SDKs and protected write operations.
+- Prefer first-class unavailable and stale states over optimistic estimates. Real tracking, live maps, payments and production identities stay off until their verification gates pass.
+- The internal EAS preview profile is not a submission flow. Wait for owner-controlled accounts, release identifiers, commercial terms and privacy review before enabling production profiles.

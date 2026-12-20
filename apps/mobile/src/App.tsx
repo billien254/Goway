@@ -1,0 +1,81 @@
+import React, { useState } from 'react';
+import { Pressable, ScrollView, StatusBar, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import { elapsedMinutes, findRoute, fleet, fleetStatus, formatMetric, formatNairobi, fuelMetrics, modes, places, roadReport, type Place, type TravelMode } from '@goway/domain';
+
+const experiences = ['Personal', 'Business', 'Commercial'] as const;
+const theme = { bg: '#091518', panel: '#112226', border: '#305154', ink: '#F1F6F4', sub: '#BCD4D1', mint: '#9EF0D2', dark: '#09231C' };
+function Pill<T extends string>({value, selected, onPress}: {value:T; selected:boolean; onPress:(value:T)=>void}) {
+  return <Pressable accessibilityRole="button" accessibilityState={{selected}} onPress={()=>onPress(value)}
+    style={[styles.pill,selected && styles.selected]}><Text style={[styles.pillText, selected && styles.selectedText]}>{value}</Text></Pressable>;
+}
+function Choices<T extends string>({label, values, value, onChange}: {label:string; values:readonly T[]; value:T; onChange:(v:T)=>void}) {
+  return <View style={styles.group}><Text style={styles.body}>{label}</Text><View style={styles.row}>
+    {values.map(item=><Pill key={item} value={item} selected={item===value} onPress={onChange}/>)}</View></View>;
+}
+function Content() {
+  const [experience,setExperience] = useState<typeof experiences[number]>('Personal');
+  const [origin,setOrigin] = useState<Place>('Westlands');
+  const [destination,setDestination] = useState<Place>('Upper Hill');
+  const [mode,setMode] = useState<TravelMode>('Driving');
+  const [result,setResult] = useState<ReturnType<typeof findRoute> | null>(null);
+  const [selected,setSelected] = useState(fleet[0]?.id ?? '');
+  const vehicle = fleet.find(v=>v.id===selected);
+  const fuel = vehicle && fuelMetrics(vehicle.distanceKm,vehicle.liters,vehicle.costKes);
+  return <SafeAreaView style={styles.safe}><StatusBar barStyle="light-content"/>
+    <ScrollView contentContainerStyle={styles.screen}>
+      <View style={styles.top}><Text style={styles.brand}>◇ GoWay</Text><Text style={styles.tag}>SIMULATED PILOT</Text></View>
+      <Text accessibilityRole="header" style={styles.title}>Find your way.{"\n"}Move smarter.</Text>
+      <Text style={styles.warning}>Nairobi sample data only. No live GPS, road conditions or navigation.</Text>
+      <Choices label="GoWay experience" values={experiences} value={experience} onChange={setExperience}/>
+      {experience==='Personal' && <>
+        <View style={styles.card}>
+          <Text accessibilityRole="header" style={styles.heading}>Plan a sample route</Text>
+          <Choices label="Starting point" values={places} value={origin} onChange={value=>{setOrigin(value);setResult(null)}}/>
+          <Choices label="Destination" values={places} value={destination} onChange={value=>{setDestination(value);setResult(null)}}/>
+          <Choices label="Travel mode" values={modes} value={mode} onChange={value=>{setMode(value);setResult(null)}}/>
+          <Pressable accessibilityRole="button" style={styles.primary} onPress={()=>setResult(findRoute(origin,destination,mode))}><Text style={styles.selectedText}>Show sample route</Text></Pressable>
+          <Text accessibilityLiveRegion="polite" style={styles.body}>{result?.ok ? `${result.route.distanceKm} km · ${result.route.minutes} min\nSample via ${result.route.via}` : result?.reason ?? 'No route selected yet.'}</Text>
+        </View>
+        <View style={styles.card}><Text style={styles.tag}>{roadReport.state}</Text><Text accessibilityRole="header" style={styles.heading}>{roadReport.heading}</Text><Text style={styles.body}>{roadReport.detail}</Text></View>
+      </>}
+      {experience==='Business' && <View style={styles.card}>
+        <Text accessibilityRole="header" style={styles.heading}>Business trip ledger</Text><Text style={styles.body}>Read-only sample workspace.</Text>
+        {fleet.map(v=><View key={v.id} style={styles.detail}><Text style={styles.titleSmall}>{v.id} · {v.label}</Text>
+          <Text style={styles.body}>Planned: {formatNairobi(v.plannedStart)} to {formatNairobi(v.plannedEnd)}</Text>
+          <Text style={styles.body}>Actual: {formatMetric(elapsedMinutes(v.actualStart,v.actualEnd),'min',0)} · Distance: {formatMetric(v.distanceKm,'km')}</Text></View>)}
+      </View>}
+      {experience==='Commercial' && <>
+        <View style={styles.card}><Text accessibilityRole="header" style={styles.heading}>Vehicle movement</Text>
+          {fleet.map(v=><Pressable key={v.id} accessibilityRole="button" accessibilityState={{selected:v.id===selected}} onPress={()=>setSelected(v.id)} style={[styles.vehicle,v.id===selected && styles.vehicleSelected]}>
+            <Text style={styles.titleSmall}>{v.id} · {v.label} · {fleetStatus(v)}</Text><Text style={styles.body}>Last seen {formatNairobi(v.lastSeen)} · {v.area}</Text>
+          </Pressable>)}
+        </View>
+        {vehicle && fuel && <View style={styles.card}><Text accessibilityRole="header" style={styles.heading}>{vehicle.id} · Trip detail</Text>
+          <Text style={styles.body}>Fuel: {formatMetric(vehicle.liters,'L')} · Total: {formatMetric(vehicle.costKes,'KSh',0)}</Text>
+          <Text style={styles.body}>Efficiency: {formatMetric(fuel.litersPer100Km,'L/100 km')}</Text>
+          <Text style={styles.body}>Cost per kilometer: {formatMetric(fuel.kesPerKm,'KSh/km',2)}</Text>
+          <Text style={styles.body}>Planned: {formatMetric(elapsedMinutes(vehicle.plannedStart,vehicle.plannedEnd),'min',0)}</Text>
+          <Text style={styles.body}>Actual: {formatMetric(elapsedMinutes(vehicle.actualStart,vehicle.actualEnd),'min',0)}</Text>
+        </View>}
+      </>}
+    </ScrollView></SafeAreaView>;
+}
+
+export default function App() { return <SafeAreaProvider><Content/></SafeAreaProvider>; }
+
+const styles = StyleSheet.create({
+  safe:{flex:1,backgroundColor:theme.bg},screen:{padding:16,paddingBottom:36,gap:14},
+  top:{flexDirection:'row',justifyContent:'space-between',alignItems:'center',flexWrap:'wrap',gap:8},
+  brand:{fontSize:23,fontWeight:'800',color:theme.ink},tag:{color:theme.mint,fontSize:12,fontWeight:'700',letterSpacing:1},
+  title:{fontSize:38,lineHeight:42,fontWeight:'800',color:theme.ink,letterSpacing:-1.8},
+  warning:{borderLeftWidth:3,borderLeftColor:theme.mint,padding:10,backgroundColor:theme.panel,color:theme.ink,fontSize:15},
+  body:{color:theme.sub,fontSize:15,lineHeight:22},row:{flexDirection:'row',flexWrap:'wrap',gap:7},group:{gap:5},
+  pill:{borderColor:theme.border,borderWidth:1,borderRadius:8,paddingHorizontal:10,minHeight:44,justifyContent:'center'},
+  pillText:{color:theme.ink,fontSize:15},selected:{backgroundColor:theme.mint,borderColor:theme.mint},
+  selectedText:{color:theme.dark,fontSize:15,fontWeight:'700'},primary:{backgroundColor:theme.mint,minHeight:44,padding:10,borderRadius:8,justifyContent:'center',alignItems:'center'},
+  card:{gap:11,backgroundColor:theme.panel,borderColor:theme.border,borderWidth:1,padding:14,borderRadius:14},
+  heading:{fontWeight:'800',color:theme.ink,fontSize:23},titleSmall:{fontSize:16,color:theme.ink,fontWeight:'700'},
+  detail:{borderTopWidth:1,borderTopColor:theme.border,paddingVertical:7},
+  vehicle:{borderWidth:1,borderColor:theme.border,borderRadius:8,padding:9,minHeight:44},vehicleSelected:{borderWidth:2,borderColor:theme.mint,padding:8},
+});

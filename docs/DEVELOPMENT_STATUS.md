@@ -35,3 +35,10 @@ Stage 0 evidence was rechecked. [PR #1](https://github.com/billien254/Goway/pull
 - **Verification:** reviewed against the stage brief and confirmed that fleet movement, fuel and trip timing have objective acceptance cases. Verified that requirements distinguish proposed behavior, synthetic data and external dependencies. No application tests were run because this is a documentation stage.
 - **Open:** pilot geography beyond the proposed Nairobi area, provider coverage and terms, telemetry sources, tier pricing, workplace tracking/privacy review and any unpublished local work.
 - **Next:** Stage 2 architecture and system design. No dependencies, app code, live services or deployments were added.
+
+## Pilot foundation: Stages 2–4
+
+- Stage 2 architecture is documented in [ARCHITECTURE.md](ARCHITECTURE.md). Provider boundaries, trust boundaries and deferred features are explicit.
+- Stage 3 includes a read-only PostgreSQL/RLS migration and embedded tests; real Supabase deployment, production writes, telemetry, backups and deletion remain unverified.
+- Stage 4 includes the [UX foundation](UX_FOUNDATION.md), Next.js web app and Expo iOS/Android source. All route, movement and fuel values are fixtures. No customer accounts, production app signing, public release or live data providers are enabled.
+- See [VERIFICATION.md](VERIFICATION.md) for this change's evidence and [RELEASE_READINESS.md](RELEASE_READINESS.md) for launch gates. Application code and documentation are proposed on a feature branch, not on `main`.
