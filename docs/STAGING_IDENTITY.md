@@ -35,3 +35,7 @@ node supabase/integration/workspace.local.mjs
 The script creates two fictional Auth users, gets ordinary sessions, seeds two memberships, and exercises the existing workspace resolver over actual Auth and PostgREST with scoped keys. It checks positive access in both tenants, cross-tenant denial, missing session and membership revocation. Provider/admin calls and SQL are bound to loopback. Fixture rows and users are cleaned up; discard the disposable stack even after failures. This intentionally bypasses the hosted-origin check **only in the test harness**: the production configuration path stays strict. Existing mock and embedded tests remain the checks for expired sessions and data constraints.
 
 This test is opt-in and is not part of ordinary `npm test`. Recording a passing run on a Docker-capable runner and repeating the relevant checks against an approved hosted project remain separate verification gates.
+
+### Optional GitHub Actions evidence
+
+The **Disposable workspace isolation** workflow runs only on an exact branch push on the public pilot repository, using a standard Ubuntu runner and no hosted credentials. The CI wrapper passes the running local CLI's credentials to the harness only, never to the job environment, summary or artifacts. It stops the disposable services after the job. If a run fails, reproduce manually on a private runner for detailed diagnostics; do not publish the raw CLI output. A pass is evidence for the tested commit and is not a substitute for hosted staging or device QA.
