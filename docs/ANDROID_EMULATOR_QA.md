@@ -13,3 +13,5 @@ The script uses Android accessibility text and scrolling through the installed n
 ## Reproduction and evidence
 
 Follow the [Expo local native build guide](https://docs.expo.dev/guides/local-app-development/) or use the checked-in workflow on its exact branch. The workflow sets its own emulator profile, installs a standalone debug APK and refuses to run the smoke script without a verified disposable emulator. Never point it at a customer or personal phone. Record the run URL and matching commit after both native build and UI checks pass; linting the workflow, building a JS bundle alone or an absent/skipped run are not native UI results.
+
+If the SDK, disk, or acceleration checks fail, stop before the emulator steps and keep the first failed job step as evidence. Do not silently retry on a paid runner.
