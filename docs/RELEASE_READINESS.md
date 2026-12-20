@@ -31,3 +31,9 @@
 - [Google Play testing requirements](https://support.google.com/googleplay/android-developer/answer/14151465)
 - [Google Play user data policy](https://support.google.com/googleplay/android-developer/answer/10144311) and [account deletion requirements](https://support.google.com/googleplay/android-developer/answer/13327111)
 - [Expo Build setup and account requirements](https://docs.expo.dev/build/setup/)
+
+## Name and publisher checkpoint
+
+Keep GoWay as the working name. [GoWay Online - Driver](https://play.google.com/store/apps/details?id=com.goway.driver.app) is already listed by another publisher in a related category. This does not establish trademark conflict, Kenya availability, or that the name is unavailable. Before buying brand assets, reserving permanent store records, or assigning production IDs, screen the name in target markets and store workflows. Use [Kenya's KIPI guidance](https://kipi.go.ke/faqs) and [WIPO availability guidance](https://www.wipo.int/en/web/madrid-system/check-availability) as starting points.
+
+Confirm whether the owner already has Apple Developer and Google Play Console accounts and which legal publisher should own the listings. [Apple enrollment](https://developer.apple.com/help/account/membership/program-enrollment/) distinguishes individual/sole proprietor seller names from verified organizations. [Google Play organization verification](https://support.google.com/googleplay/android-developer/answer/13628312?hl=en) also needs lead time. No publisher, commercial name or permanent IDs are selected here.

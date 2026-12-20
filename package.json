@@ -10,7 +10,7 @@
     "packages/*"
   ],
   "scripts": {
-    "test": "node --test packages/domain/test/*.test.ts supabase/tests/*.test.mjs",
+    "test": "node --test packages/domain/test/*.test.ts supabase/tests/*.test.mjs apps/web/server/*.test.ts",
     "typecheck": "npm run typecheck -w @goway/web && npm run typecheck -w @goway/mobile",
     "build:web": "npm run build -w @goway/web",
     "build:mobile": "npm run export -w @goway/mobile",

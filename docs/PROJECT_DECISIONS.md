@@ -22,3 +22,5 @@ See the [Master Product Specification](MASTER_PRODUCT_SPECIFICATION.md) for scop
 - Keep the first data migration read-only from client roles. Stage 3 establishes membership-scoped reads and constraints, not feature-complete identity or fleet ingestion. Defer real coordinates, provider SDKs and protected write operations.
 - Prefer first-class unavailable and stale states over optimistic estimates. Real tracking, live maps, payments and production identities stay off until their verification gates pass.
 - The internal EAS preview profile is not a submission flow. Wait for owner-controlled accounts, release identifiers, commercial terms and privacy review before enabling production profiles.
+
+- Stage 5: keep workspace selection stateless and web-server-verified. Verify the bearer with hosted Supabase Auth before RLS-protected reads, use only a publishable key, and disable the endpoint with no approved project configuration. Do not wire the demo views to production identity or infer account creation, sign-out or deletion support from this endpoint.
