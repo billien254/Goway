@@ -1,6 +1,6 @@
 # Android emulator smoke check
 
-The **Android pilot emulator smoke test** workflow runs only on a push to `test/android-pilot-smoke` in the public GoWay repository. It uses a standard Ubuntu x64 runner, Android API 36 x86_64 emulator (compile API 37), hardware acceleration, JDK 17 and Node 24. It does not use EAS, a Play account, hosted credentials, a physical phone, or any production signing keys.
+The **Android pilot emulator smoke test** workflow runs only on a push to `test/android-pilot-smoke` in the public GoWay repository. It uses a standard Ubuntu x64 runner, Android API 36 x86_64 emulator (compile API 37), hardware acceleration when available, JDK 17 and Node 24. It does not use EAS, a Play account, hosted credentials, a physical phone, or any production signing keys.
 
 The job generates a disposable Expo native project, produces a debug APK embedding the app's JavaScript so it can start without Metro, and installs it into a clean, network-disabled emulator. The generated project, APK and debug signing material are not committed or published. No artifacts are uploaded. The preview ID is `dev.goway.pilot`, not a commercial store identifier.
 
@@ -14,4 +14,4 @@ The script uses Android accessibility text and scrolling through the installed n
 
 Follow the [Expo local native build guide](https://docs.expo.dev/guides/local-app-development/) or use the checked-in workflow on its exact branch. The workflow sets its own emulator profile, installs a standalone debug APK and refuses to run the smoke script without a verified disposable emulator. Never point it at a customer or personal phone. Record the run URL and matching commit after both native build and UI checks pass; linting the workflow, building a JS bundle alone or an absent/skipped run are not native UI results.
 
-If the SDK, disk, or acceleration checks fail, stop before the emulator steps and keep the first failed job step as evidence. Do not silently retry on a paid runner.
+If KVM is unavailable, the runner builds the APK before attempting a bounded software emulator run. That [Android debug option](https://developer.android.com/studio/run/emulator-commandline) is slow and unsupported. Record the precise failed step if it does not complete. No paid-runner fallback.
