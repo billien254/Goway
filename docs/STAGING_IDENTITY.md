@@ -39,3 +39,5 @@ This test is opt-in and is not part of ordinary `npm test`. Recording a passing 
 ### Optional GitHub Actions evidence
 
 The **Disposable workspace isolation** workflow runs only on an exact branch push on the public pilot repository, using a standard Ubuntu runner and no hosted credentials. The CI wrapper passes the running local CLI's credentials to the harness only, never to the job environment, summary or artifacts. It stops the disposable services after the job. If a run fails, reproduce manually on a private runner for detailed diagnostics; do not publish the raw CLI output. A pass is evidence for the tested commit and is not a substitute for hosted staging or device QA.
+
+Before treating the run as evidence, confirm that its head SHA matches the reviewed change, the job ran rather than being skipped, and the workspace access step passed. An absent or skipped result leaves this gate open.
