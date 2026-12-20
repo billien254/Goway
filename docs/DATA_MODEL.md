@@ -1,0 +1,7 @@
+# GoWay data model · Stage 3 foundation
+
+The first migration models organizations, memberships, vehicles and trips. Foreign keys prevent trips from referencing another tenant's vehicle or an unknown member. A trip's planned end and actual end may not precede their respective starts. Monetary measurements are stored as integer cents; null fuel/cost/distance represent unavailable values, not zero. Driver role is checked for the current actor; the future assignment write API must independently validate that the assignee is currently an eligible driver.
+
+Table-level permissions deny anonymous access and client mutations. Read policies scope members to their organization, drivers to their own trips/assigned vehicles, and removed users to none. Helper functions read membership without recursive policies and are not exposed to anonymous users. Revoked and inactive memberships fail closed; raw fixture data is not written to the database.
+
+Before production: design invite lifecycle, transactional scheduling, fuel and telemetry event tables, deduplication, maintenance and audit history, consent and deletion workflows, PostGIS evaluation, retention jobs and migrations with backup/restore rehearsal. Personal routes and location-sharing data do not belong in fleet tables. PostgreSQL compatibility tests use a local embedded engine with stubbed Supabase roles and `auth.uid()`; deployment must re-run on a disposable real Supabase/PostgreSQL instance before staging.

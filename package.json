@@ -1,0 +1,26 @@
+{
+  "name": "goway",
+  "version": "0.1.0",
+  "private": true,
+  "engines": {
+    "node": ">=24 <25"
+  },
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "test": "node --test packages/domain/test/*.test.ts supabase/tests/*.test.mjs",
+    "typecheck": "npm run typecheck -w @goway/web && npm run typecheck -w @goway/mobile",
+    "build:web": "npm run build -w @goway/web",
+    "build:mobile": "npm run export -w @goway/mobile",
+    "test:web": "npm run test:e2e -w @goway/web",
+    "dev:web": "npm run dev -w @goway/web",
+    "dev:mobile": "npm run start -w @goway/mobile"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "0.6.3",
+    "@types/node": "^24.0.0",
+    "typescript": "6.0.3"
+  }
+}

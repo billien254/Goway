@@ -1,0 +1,33 @@
+# GoWay commercial release checklist
+
+**Decision: not ready to submit.** The internal pilot build is a fixture-only demonstration, not a commercial backend or an App Store / Play Store release candidate. The preview bundle/package IDs are non-production; there is deliberately no production EAS profile, automatic submission, or active payments in this branch.
+
+## Product and privacy gates
+
+- [ ] Validate route and mode coverage in Kenya, data licensing, reliability and error behavior. Replace relevant fixtures before submission. Keep sample-only features out of production claims.
+- [ ] Configure distinct staging and production environments, with owner-controlled accounts, secret storage, least privilege, monitoring, restore drills, abuse handling and rollback. Run integration tests using real Supabase roles and device identity.
+- [ ] Ship and test onboarding, authentication, membership/entitlements, organization isolation, session revocation, account deletion, retention, and support. Ensure location permission claims match actual runtime behavior on both platforms.
+- [ ] Approve privacy policy, contact/support URLs, user terms, the third-party SDK/data inventory, any relevant privacy assessment for tracking staff, and Google Play data deletion and Data safety submissions. Apple also requires current privacy disclosures. Keep background location disabled until there is a validated essential need, consent, disclosure and platform review.
+- [ ] Validate App Review user-generated-content handling if road reports or Travel Circles are user-facing: moderation, reporting, blocking and a reachable support contact.
+- [ ] Decide commerce model and verify applicable store billing rules before enabling any digital subscription purchases. Do not treat M-Pesa as a substitute for store billing where platform rules require it. Do not enable payments just to test a release.
+- [ ] Review all third-party licenses and map/routing/telemetry commercial terms. Confirm brand and commercial publishing rights. Resolve high/critical dependencies or document the specific approved mitigation.
+
+## Build and submission gates
+
+| Gate | Evidence that closes it |
+| --- | --- |
+| Owner access | Confirm Apple Developer/App Store Connect, Google Play Console and build project access. Use account-owner roles for enrollment and signing; keep signing material out of Git. No account purchase or enrollment has been performed. |
+| Production IDs | Choose owner-approved unique bundle and package IDs. Register them in both stores, then set release version, build number/version code and corresponding signing. The internal preview IDs are not the commercial identifiers. |
+| SDK and packaging | Recheck the minimum iOS SDK and Android target API immediately before building; verify the values in the signed outputs. Produce a signed iOS distribution build and Android AAB. Verify maps, offline/error states, permissions, accessibility, contrast and account deletion on physical devices. |
+| Store listing | Final icon, platform-sized screenshots from the shipping app, truthful descriptions, categories and age/content rating, URLs, support contact, privacy disclosures and review instructions. Give reviewers a working test login or approved demo mode, not real customer data. |
+| Beta | Complete TestFlight and Google Play internal/closed testing as applicable. For qualifying newer personal Play accounts, check eligibility for production access: Google documents 12 continuously opted-in testers for at least 14 days. Account type and creation date are not confirmed. |
+| Release | Resolve beta blockers, approve production audience, staged rollout and rollback plan, then submit to both stores. Approval status is not publication; verify live listings only after the owner approves public release. |
+
+## Official references
+
+- [Apple App Review Guidelines](https://developer.apple.com/app-store/review/guidelines/) and [submission requirements](https://developer.apple.com/app-store/submitting/)
+- [Apple in-app account deletion](https://developer.apple.com/help/app-review/guideline-reference/5-1-1-account-deletion/)
+- [Google Play target API policy](https://support.google.com/googleplay/android-developer/answer/11926878)
+- [Google Play testing requirements](https://support.google.com/googleplay/android-developer/answer/14151465)
+- [Google Play user data policy](https://support.google.com/googleplay/android-developer/answer/10144311) and [account deletion requirements](https://support.google.com/googleplay/android-developer/answer/13327111)
+- [Expo Build setup and account requirements](https://docs.expo.dev/build/setup/)
