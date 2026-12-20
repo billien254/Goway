@@ -15,3 +15,12 @@
 ## Not validated for release
 
 Real-data pilot outcomes and performance targets; iOS/Android native permission behavior and device usability; actual Supabase credentials, service-role operations, migrations on a hosted instance and real-time access; route provider coverage; real telemetry, billing, public reports, account deletion and commercial listing review. See [RELEASE_READINESS.md](RELEASE_READINESS.md). The committed code is a verified internal pilot slice, not a launch candidate.
+
+## Invitation-only web sign-in checkpoint
+
+- Clean lockfile install, web and mobile type checks, 15 Node/embedded PostgreSQL tests, and the production web build passed.
+- A configured Chromium run against the local synthetic HTTP adapter checked wrong credentials, successful password sign-in, HTTP-only and secure session cookies, private/non-frameable responses, assigned workspace selection, denial after a listed workspace was revoked, and browser session removal after sign-out.
+- The dependency audit found no high or critical advisories. Three moderate findings in the existing Expo fingerprint/minimatch dependency chain remain a release review item; the staging feature adds no mobile dependencies.
+- This run did not validate hosted provider behavior, refresh rotation against hosted Auth, native devices, nor store signing. It does not replace the earlier disposable Supabase migration and workspace API check.
+
+- All four default Chromium checks passed with staging disabled. Together with the configured flow this is five browser tests.

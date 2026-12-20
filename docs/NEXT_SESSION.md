@@ -14,3 +14,5 @@ The staged pilot branch `build/pilot-foundation` builds on the Stage 1 spec bran
 Review [the workspace endpoint and staging runbook](STAGING_IDENTITY.md). Reuse the fail-closed verification path, then implement approved staging sign-in and workspace client integration with synthetic accounts. Test hosted RLS, refresh/sign-out policy and account deletion before live-data work. Confirm the legal publisher and name clearance in parallel without buying assets, opening permanent store records or publishing.
 
 Capture the actual result of the disposable workspace run before claiming local Auth or PostgREST coverage. Keep that evidence separate from hosted staging, which needs an approved project and synthetic hosted users.
+
+After reviewing the invitation-only sign-in checkpoint, verify the exact hosted origin and gateway, apply the migration to approved staging, and test synthetic accounts for refresh/expiry, role changes and revocation, sign-out and retry limits. Keep routing and telemetry detached until those controls and permissions are verified. The local browser adapter is not a hosted project.
