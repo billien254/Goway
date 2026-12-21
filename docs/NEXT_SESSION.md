@@ -22,3 +22,5 @@ Check the exact Android emulator run for native build and UI evidence. If it fai
 Verify the iOS Simulator build, launch resource and fixture interaction results independently against the exact workflow commit. Validate the launch screen again on a signed release candidate before submission.
 
 Record the Android 16 KB preflight's ARM64/x86_64 ELF and ZIP results separately from the 16 KB x86_64 runtime result. Repeat alignment on the actual signed Android bundle and generated APKs and check a physical ARM64 device before Play submission.
+
+Use the [Kenya real-data readiness gate](KE_REAL_DATA_GATE.md) before selecting a production region or scheduling identifiable fleet collection. Continue approved synthetic staging and native QA without treating them as privacy approval.
