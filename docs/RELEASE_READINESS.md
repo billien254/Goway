@@ -7,7 +7,7 @@
 - [ ] Validate route and mode coverage in Kenya, data licensing, reliability and error behavior. Replace relevant fixtures before submission. Keep sample-only features out of production claims.
 - [ ] Configure distinct staging and production environments, with owner-controlled accounts, secret storage, least privilege, monitoring, restore drills, abuse handling and rollback. Run integration tests using real Supabase roles and device identity.
 - [ ] Ship and test onboarding, authentication, membership/entitlements, organization isolation, session revocation, account deletion, retention, and support. Ensure location permission claims match actual runtime behavior on both platforms.
-- [ ] Approve privacy policy, contact/support URLs, user terms, the third-party SDK/data inventory, any relevant privacy assessment for tracking staff, and Google Play data deletion and Data safety submissions. Apple also requires current privacy disclosures. Keep background location disabled until there is a validated essential need, consent, disclosure and platform review.
+- [ ] Approve privacy policy, contact/support URLs, user terms, the third-party SDK/data inventory, any relevant privacy assessment for tracking staff, and Google Play data deletion and Data safety submissions. Apple also requires current privacy disclosures. Keep background location disabled until there is a validated essential need, a documented lawful basis, any required consent, disclosure and platform review.
 - [ ] Validate App Review user-generated-content handling if road reports or Travel Circles are user-facing: moderation, reporting, blocking and a reachable support contact.
 - [ ] Keep the pilot payment-free. Before digital subscriptions, verify the exact storefront and review treatment, Kenya checkout methods, and access-isolation tests in the [Kenya commerce preflight](COMMERCE_READINESS_KE.md).
 - [ ] Review all third-party licenses and map/routing/telemetry commercial terms. Confirm brand and commercial publishing rights. Resolve high/critical dependencies or document the specific approved mitigation.
@@ -45,3 +45,7 @@ Confirm whether the owner already has Apple Developer and Google Play Console ac
 ### Android 64-bit packages and 16 KB memory pages
 
 Follow the [Android 16 KB preflight and final AAB/ARM64 device gate](ANDROID_16K_PREFLIGHT.md). A regular x86_64 emulator pass does not certify ARM64 packaging, 16 KB device behavior, or the signed deliverable.
+
+### Before live Kenyan fleet data
+
+- [ ] Complete the [Kenya real-data readiness gate](KE_REAL_DATA_GATE.md) for the actual operator and collection scope. Confirm assessment and filing timing, any Kenyan serving-copy requirement, and hosting/transfer safeguards before scheduling live collection. Synthetic QA remains separate.
