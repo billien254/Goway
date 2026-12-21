@@ -9,7 +9,7 @@
 - [ ] Ship and test onboarding, authentication, membership/entitlements, organization isolation, session revocation, account deletion, retention, and support. Ensure location permission claims match actual runtime behavior on both platforms.
 - [ ] Approve privacy policy, contact/support URLs, user terms, the third-party SDK/data inventory, any relevant privacy assessment for tracking staff, and Google Play data deletion and Data safety submissions. Apple also requires current privacy disclosures. Keep background location disabled until there is a validated essential need, consent, disclosure and platform review.
 - [ ] Validate App Review user-generated-content handling if road reports or Travel Circles are user-facing: moderation, reporting, blocking and a reachable support contact.
-- [ ] Decide commerce model and verify applicable store billing rules before enabling any digital subscription purchases. Do not treat M-Pesa as a substitute for store billing where platform rules require it. Do not enable payments just to test a release.
+- [ ] Keep the pilot payment-free. Before digital subscriptions, verify the exact storefront and review treatment, Kenya checkout methods, and access-isolation tests in the [Kenya commerce preflight](COMMERCE_READINESS_KE.md).
 - [ ] Review all third-party licenses and map/routing/telemetry commercial terms. Confirm brand and commercial publishing rights. Resolve high/critical dependencies or document the specific approved mitigation.
 
 ## Build and submission gates

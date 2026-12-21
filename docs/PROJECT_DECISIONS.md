@@ -32,3 +32,7 @@ Exercise real Auth and PostgREST using synthetic users on an isolated standard C
 ### Stage 5: Separate staging entry point
 
 Keep invitation-only web sessions under a dedicated staging route and server-only configuration instead of adding public signup or credential storage to the demo. Re-check current workspace membership on selection; no chosen workspace is a durable grant. Use standard Supabase SSR session handling, not an app-defined token protocol.
+
+### Later subscription work: separate Personal and organization access
+
+Keep one GoWay platform and three experiences. Keep the pilot payment-free. Use individual entitlements for Personal and organization-owned entitlements plus active role checks for fleet. The [Kenya commerce preflight](COMMERCE_READINESS_KE.md) records future checkout and review gates; no provider, terms or activation are approved.
