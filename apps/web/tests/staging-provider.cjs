@@ -7,31 +7,55 @@ const beta = '9e0a7118-e94e-4443-adc4-3d9e96a39d36';
 const user = { id: actor, email: 'pilot@example.test', aud: 'authenticated', role: 'authenticated', user_metadata: {} };
 const segment = object => Buffer.from(JSON.stringify(object)).toString('base64url');
 const response = (body, status = 200) => Response.json(body, { status });
-const access = [segment({ alg: 'HS256', typ: 'JWT' }),
-  segment({ sub: actor, exp: Math.floor(Date.now() / 1000) + 3600 }), 'testfixture'].join('.');
+// The adapter only recognizes the exact synthetic tokens it issues.
+const startedAt = Math.floor(Date.now() / 1000);
+const token = (exp, fixture) => [segment({ alg: 'HS256', typ: 'JWT' }),
+  segment({ sub: actor, exp, fixture }), 'testfixture'].join('.');
+const activeUntil = startedAt + 3600;
+const expiredAt = startedAt - 60;
+const access = token(activeUntil, 'initial');
+const rotatedAccess = token(activeUntil, 'rotated');
+const expiredAccess = token(expiredAt, 'expired');
+const session = (access_token, refresh_token, expires_at) => response({ access_token, refresh_token,
+  token_type: 'bearer', expires_at, expires_in: 3600, user });
 globalThis.fetch = async (input, init) => {
   const url = new URL(input instanceof Request ? input.url : input);
   if (url.origin !== origin) return realFetch(input, init);
   const req = new Request(input, init);
   if (url.pathname === '/auth/v1/token' && url.searchParams.get('grant_type') === 'password' && req.method === 'POST') {
     const { email, password } = await req.json();
-    if (email !== user.email || password !== 'fixture-only-password') return response({ msg: 'Invalid login credentials' }, 400);
-    return response({ access_token: access, refresh_token: 'fixture-refresh-placeholder', token_type: 'bearer',
-      expires_in: 3600, user });
+    if (email === user.email) {
+      if (password === 'fixture-only-password') return session(access, 'fixture-initial', activeUntil);
+      if (password === 'fixture-refresh-success') return session(expiredAccess, 'fixture-expiring', expiredAt);
+      if (password === 'fixture-refresh-rejected') return session(expiredAccess, 'fixture-revoked', expiredAt);
+    }
+    return response({ msg: 'Invalid login credentials' }, 400);
   }
-  if (req.headers.get('authorization') !== 'Bearer ' + access) return response({ msg: 'Invalid session' }, 401);
+  if (url.pathname === '/auth/v1/token' && url.searchParams.get('grant_type') === 'refresh_token' && req.method === 'POST') {
+    const { refresh_token } = await req.json();
+    if (refresh_token === 'fixture-expiring') return session(rotatedAccess, 'fixture-rotated', activeUntil);
+    return Response.json({ code: 'refresh_token_not_found', msg: 'Invalid Refresh Token' }, {
+      status: 400, headers: { 'X-Supabase-Api-Version': '2024-01-01' },
+    });
+  }
+  const bearer = req.headers.get('authorization');
+  const renewed = bearer === 'Bearer ' + rotatedAccess;
+  if (!renewed && bearer !== 'Bearer ' + access) return response({ msg: 'Invalid session' }, 401);
   if (url.pathname === '/auth/v1/user' && req.method === 'GET') return response(user);
   if (url.pathname === '/auth/v1/logout' && req.method === 'POST') return new Response(null, { status: 204 });
   if (url.pathname === '/rest/v1/memberships' && url.searchParams.get('user_id') === 'eq.' + actor &&
       url.searchParams.get('active') === 'eq.true') {
     const org = url.searchParams.get('organization_id');
     // Beta models an assignment seen while listing, then revoked before selection.
-    if (!org) return response([{ organization_id: alpha }, { organization_id: beta }]);
-    return response(org === 'eq.' + alpha ? [{ organization_id: alpha, user_id: actor, active: true, role: 'dispatcher' }] : []);
+    if (!org) return response(renewed ? [{ organization_id: alpha }] :
+      [{ organization_id: alpha }, { organization_id: beta }]);
+    return response(org === 'eq.' + alpha ? [{ organization_id: alpha, user_id: actor, active: true, role: renewed ? 'driver' : 'dispatcher' }] : []);
   }
   if (url.pathname === '/rest/v1/organizations') {
     if (url.searchParams.get('id') === 'eq.' + alpha) return response([{ id: alpha, name: 'Fixture Alpha' }]);
-    if (url.searchParams.get('id')?.startsWith('in.')) return response([{ id: alpha, name: 'Fixture Alpha' },
+    const selection = url.searchParams.get('id');
+    if (selection === 'in.(' + alpha + ')') return response([{ id: alpha, name: 'Fixture Alpha' }]);
+    if (selection === 'in.(' + alpha + ',' + beta + ')') return response([{ id: alpha, name: 'Fixture Alpha' },
       { id: beta, name: 'Fixture Beta' }]);
   }
   return response({ msg: 'Unrecognized test request' }, 500);
