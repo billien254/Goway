@@ -35,7 +35,7 @@ GoWay is one product with three experiences, not three separate apps. A person m
 | Business | Organization workspace, trip assignments, mileage/expense records, review and export. | Recurring organization plan with team analytics and optional approvals. |
 | Commercial (fleet/enterprise) | Business workflows plus fleet view, driver and vehicle assignment, movement status, fuel and trip timing. | Test per active vehicle or fleet bands, with enterprise API and support as separately reviewed options. |
 
-Pricing, currencies beyond KES, trial terms and payment cadence are undecided. Use manually enabled pilot entitlements; do not charge or collect payment details. Evaluate M-Pesa through an approved integration later, including receipts, refunds, failed payments and reconciliation before any paid launch. Validate willingness to pay through pilot interviews and observed usage, not unverified revenue forecasts.
+Pricing, currencies beyond KES, trial terms and payment cadence are undecided. Use manually enabled pilot entitlements; do not charge or collect payment details. For later paid checkout and workspace entitlements, see [Kenya commerce preflight](COMMERCE_READINESS_KE.md). Validate willingness to pay through pilot interviews and observed usage, not unverified revenue forecasts.
 
 ## 4. Scope and prioritization
 
