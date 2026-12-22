@@ -25,6 +25,10 @@ globalThis.fetch = async (input, init) => {
   if (url.pathname === '/auth/v1/token' && url.searchParams.get('grant_type') === 'password' && req.method === 'POST') {
     const { email, password } = await req.json();
     if (email === user.email) {
+      if (password === 'fixture-signin-throttled') return Response.json({
+        code: 'over_request_rate_limit', msg: 'private-fixture-provider-detail',
+      }, { status: 429, headers: { 'X-Supabase-Api-Version': '2024-01-01' } });
+      if (password === 'fixture-signin-unavailable') return response({ msg: 'private-fixture-provider-detail' }, 503);
       if (password === 'fixture-only-password') return session(access, 'fixture-initial', activeUntil);
       if (password === 'fixture-refresh-success') return session(expiredAccess, 'fixture-expiring', expiredAt);
       if (password === 'fixture-refresh-rejected') return session(expiredAccess, 'fixture-revoked', expiredAt);
