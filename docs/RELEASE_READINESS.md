@@ -23,6 +23,15 @@
 | Beta | Complete TestFlight and Google Play internal/closed testing as applicable. For qualifying newer personal Play accounts, check eligibility for production access: Google documents 12 continuously opted-in testers for at least 14 days. Account type and creation date are not confirmed. |
 | Release | Resolve beta blockers, approve production audience, staged rollout and rollback plan, then submit to both stores. Approval status is not publication; verify live listings only after the owner approves public release. |
 
+## Before sharing an installable cloud preview
+
+The [EAS preview profile](../apps/mobile/eas.json) sets internal distribution, but that is not a privacy setting. [Expo's internal distribution documentation](https://docs.expo.dev/build/internal-distribution/#using-internal-distribution) says build URLs are accessible without signing in by default. No hosted preview or tester link has been verified.
+
+- Prefer cloud QA; no Windows build setup is needed for the current checks. Use private screenshots when someone only needs to see the fixture app.
+- If an installable preview is approved, use the owner-controlled Expo project, the reviewed commit, and the fixture-only profile from [the mobile app directory](../apps/mobile). Keep test accounts, keys and customer data out of the binary.
+- Before circulating any link, disable **Unauthenticated access to internal builds** in that Expo project's settings. Verify the actual download fails when signed out and works for the intended authorized account. Record the commit and pass/fail without publishing the build URL. This controls downloads, not a copy already installed.
+- For an iOS ad hoc build, verify the intended device is in the provisioning profile. This preview is not TestFlight or Play testing; use those separately for approved store beta distribution.
+
 ## Official references
 
 - [Apple App Review Guidelines](https://developer.apple.com/app-store/review/guidelines/) and [submission requirements](https://developer.apple.com/app-store/submitting/)
