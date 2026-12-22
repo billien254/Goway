@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test';
 
+const stagingSession = '__Host-goway-stage-session';
+
 test('sign in, load choices, reject revoked access and sign out using a synthetic provider', async ({ page, context }) => {
   const landing = await page.goto('/staging/workspace');
   await expect(page).toHaveURL(/\/staging$/);
@@ -9,6 +11,8 @@ test('sign in, load choices, reject revoked access and sign out using a syntheti
   await page.getByLabel('Password').fill('wrong-fixture-password');
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page.getByRole('status')).toHaveText('Could not sign in with those details.');
+  await expect(page).toHaveURL(/\/staging$/);
+  expect((await context.cookies()).some(cookie => cookie.name.startsWith(stagingSession))).toBe(false);
 
   await page.getByLabel('Staging email').fill('pilot@example.test');
   await page.getByLabel('Password').fill('fixture-only-password');
@@ -36,7 +40,30 @@ test('sign in, load choices, reject revoked access and sign out using a syntheti
   await expect(page).toHaveURL(/\/staging$/);
 });
 
-const stagingSession = '__Host-goway-stage-session';
+for (const [label, password, message] of [
+  ['throttled', 'fixture-signin-throttled', 'Too many sign-in attempts. Wait a few minutes and try again.'],
+  ['unavailable', 'fixture-signin-unavailable', 'Staging is unavailable. Try again later.'],
+] as const) {
+  test(`sign-in stays signed out when the provider is ${label}`, async ({ page, context }) => {
+    await page.goto('/staging');
+    await page.getByLabel('Staging email').fill('pilot@example.test');
+    await page.getByLabel('Password').fill(password);
+    const submitted = page.waitForResponse(response => new URL(response.url()).pathname === '/staging' &&
+      response.request().method() === 'POST');
+    await page.getByRole('button', { name: 'Sign in' }).click();
+    const result = await submitted;
+    expect(result.headers()['cache-control']).toContain('no-store');
+    expect((await result.headersArray()).some(({ name, value }) =>
+      name.toLowerCase() === 'set-cookie' && value.startsWith(stagingSession))).toBe(false);
+    expect((await result.text()).includes('private-fixture-provider-detail')).toBe(false);
+    await expect(page.getByRole('status')).toHaveText(message);
+    await expect(page).toHaveURL(/\/staging$/);
+    expect((await context.cookies()).some(cookie => cookie.name.startsWith(stagingSession))).toBe(false);
+    await page.goto('/staging/workspace');
+    await expect(page).toHaveURL(/\/staging$/);
+    await expect(page.getByRole('heading', { name: 'Choose a workspace' })).toHaveCount(0);
+  });
+}
 
 for (const accepted of [true, false]) {
   test(accepted ? 'refresh rotates the browser session and reads fresh membership' :

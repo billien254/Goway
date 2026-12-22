@@ -9,6 +9,8 @@ type Notice = { message?: string };
 type Choice = { id: string; name: string };
 type Workspace = Choice & { role: string };
 const temporary = 'Staging is unavailable. Try again later.';
+const signInRejected = 'Could not sign in with those details.';
+const signInThrottled = 'Too many sign-in attempts. Wait a few minutes and try again.';
 const signInRequired = 'Sign in again before opening a workspace.';
 
 export async function signIn(_previous: Notice, form: FormData): Promise<Notice> {
@@ -22,7 +24,16 @@ export async function signIn(_previous: Notice, form: FormData): Promise<Notice>
   }
   try {
     const { data, error } = await stage.client.auth.signInWithPassword({ email: email.trim(), password });
-    if (error || !data.session) return { message: 'Could not sign in with those details.' };
+    if (error) {
+      // Use provider categories and statuses only; never expose provider messages or account state.
+      if (error.status === 429 || error.code === 'over_request_rate_limit') return { message: signInThrottled };
+      if (error.name === 'AuthRetryableFetchError' || error.code === 'request_timeout' ||
+          error.code === 'unexpected_failure' || (error.status !== undefined && error.status >= 500)) {
+        return { message: temporary };
+      }
+      return { message: signInRejected };
+    }
+    if (!data.session) return { message: temporary };
   } catch { return { message: temporary }; }
   redirect('/staging/workspace');
 }
