@@ -35,8 +35,10 @@ export const fleet: readonly FleetRow[] = [
   { id: 'GW-204', label: 'Service pickup', area: 'Upper Hill', motion: 'Idle', lastSeen: time('06:58'),
     plannedStart: time('04:45'), plannedEnd: time('06:15'), actualStart: time('05:00'), actualEnd: time('06:15'),
     distanceKm: 30, liters: null, costKes: null },
-  { id: 'GW-309', label: 'City courier', area: 'Kilimani', motion: 'Moving', lastSeen: time('06:52'),
-    plannedStart: time('06:20'), plannedEnd: time('06:55'), actualStart: null, actualEnd: null,
+  { id: 'GW-309', label: 'City courier', area: 'Kilimani', motion: 'Moving',
+    lastSeen: Date.parse('2026-12-19T20:55:00Z'),
+    plannedStart: Date.parse('2026-12-19T20:50:00Z'), plannedEnd: Date.parse('2026-12-19T21:15:00Z'),
+    actualStart: Date.parse('2026-12-19T20:55:00Z'), actualEnd: Date.parse('2026-12-19T21:10:00Z'),
     distanceKm: 0, liters: 0, costKes: 0 },
 ];
 
@@ -68,7 +70,10 @@ export function formatNairobi(timestamp: number) {
   if (!Number.isFinite(value.getTime())) return 'Unavailable';
   const eat = new Date(value.getTime() + 3 * 3_600_000);
   if (!Number.isFinite(eat.getTime())) return 'Unavailable';
-  return eat.toISOString().slice(11, 16) + ' EAT';
+  const iso = eat.toISOString();
+  // Use the local calendar date even when both instants fall on the same UTC day.
+  const separator = iso.indexOf('T');
+  return iso.slice(0, separator) + ' ' + iso.slice(separator + 1, separator + 6) + ' EAT';
 }
 export function formatMetric(value: number | null, unit: string, precision = 1) {
   return value === null ? 'Unavailable' : value.toFixed(precision) + ' ' + unit;

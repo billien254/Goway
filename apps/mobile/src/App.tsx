@@ -43,6 +43,8 @@ function Content() {
         <Text accessibilityRole="header" style={styles.heading}>Business trip ledger</Text><Text style={styles.body}>Read-only sample workspace.</Text>
         {fleet.map(v=><View key={v.id} style={styles.detail}><Text style={styles.titleSmall}>{v.id} · {v.label}</Text>
           <Text style={styles.body}>Planned: {formatNairobi(v.plannedStart)} to {formatNairobi(v.plannedEnd)}</Text>
+          {v.actualStart !== null && v.actualEnd !== null &&
+            <Text style={styles.body}>Actual window: {formatNairobi(v.actualStart)} to {formatNairobi(v.actualEnd)}</Text>}
           <Text style={styles.body}>Actual: {formatMetric(elapsedMinutes(v.actualStart,v.actualEnd),'min',0)} · Distance: {formatMetric(v.distanceKm,'km')}</Text></View>)}
       </View>}
       {experience==='Commercial' && <>
