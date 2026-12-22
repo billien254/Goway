@@ -24,3 +24,15 @@ test('business and commercial show actual vs planned and missing fuel', async ({
   await expect(page.getByText('75 min',{exact:true}).last()).toBeVisible();
   await expect(page.getByText('Unavailable',{exact:true})).toHaveCount(4);
 });
+test('overnight trip shows both Nairobi dates and an offline last-seen date', async ({page}) => {
+  await page.setViewportSize({width: 375,height: 750});
+  await page.goto('/');
+  await page.getByRole('button',{name:'Business',exact:true}).click();
+  await expect(page.getByText('Actual window: 2026-12-19 23:55 EAT to 2026-12-20 00:10 EAT')).toBeVisible();
+  await expect(page.getByText('Actual duration: 15 min')).toBeVisible();
+  await page.getByRole('button',{name:'Commercial',exact:true}).click();
+  const courier = page.getByRole('button',{name:/GW-309/});
+  await expect(courier).toContainText('Last seen 2026-12-19 23:55 EAT');
+  await expect(courier).toContainText('Offline');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+});

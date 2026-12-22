@@ -37,6 +37,16 @@ test('actual trip time is separate from planned time and does not invent an end'
   assert.equal(elapsedMinutes(fleet[1].actualStart, fleet[1].actualEnd), 75);
   assert.equal(elapsedMinutes(fleet[0].actualStart, fleet[0].actualEnd), null);
   assert.equal(elapsedMinutes(120000, 1000), null);
-  assert.equal(formatNairobi(DEMO_NOW), '10:00 EAT');
+  assert.equal(formatNairobi(DEMO_NOW), '2026-12-20 10:00 EAT');
   assert.equal(formatMetric(null, 'L/100 km'), 'Unavailable');
+});
+test('Nairobi dates distinguish overnight trips and same-clock readings on different days', () => {
+  const start = Date.parse('2026-12-20T20:55:00Z');
+  const end = Date.parse('2026-12-20T21:10:00Z');
+  assert.equal(formatNairobi(start), '2026-12-20 23:55 EAT');
+  assert.equal(formatNairobi(end), '2026-12-21 00:10 EAT');
+  assert.equal(elapsedMinutes(start, end), 15);
+  assert.equal(formatNairobi(end - 86_400_000), '2026-12-20 00:10 EAT');
+  assert.equal(fleetStatus({ motion: 'Moving', lastSeen: end - 86_400_000 }, end), 'Offline');
+  assert.equal(formatNairobi(NaN), 'Unavailable');
 });

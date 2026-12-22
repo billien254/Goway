@@ -56,6 +56,8 @@ export default function Home() {
         <div className="tiles">{fleet.map(row => <div className="tile" key={row.id}>
           <h3>{row.id} · {row.label}</h3>
           <p>Planned: {formatNairobi(row.plannedStart)} to {formatNairobi(row.plannedEnd)}</p>
+          {row.actualStart !== null && row.actualEnd !== null &&
+            <p>Actual window: {formatNairobi(row.actualStart)} to {formatNairobi(row.actualEnd)}</p>}
           <p>Actual duration: {formatMetric(elapsedMinutes(row.actualStart, row.actualEnd), 'min', 0)}</p>
           <p>Distance: {formatMetric(row.distanceKm, 'km')}</p>
         </div>)}</div>

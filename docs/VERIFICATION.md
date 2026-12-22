@@ -24,3 +24,7 @@ Real-data pilot outcomes and performance targets; iOS/Android native permission 
 - This run did not validate hosted provider behavior, refresh rotation against hosted Auth, native devices, nor store signing. It does not replace the earlier disposable Supabase migration and workspace API check.
 
 - All four default Chromium checks passed with staging disabled. Together with the configured flow this is five browser tests.
+
+## Nairobi overnight fleet fixture
+
+Both clients show the Nairobi calendar date on planned and completed trip windows and on each last-seen reading. UTC instants still drive elapsed minutes and the freshness check. The courier fixture crosses local midnight (December 19 at 23:55 to December 20 at 00:10), takes 15 minutes, and still shows Offline with a prior-day last-seen date. Test the display and existing demo flows through Playwright; recheck the layout in signed mobile candidates as part of device QA. No live GPS or location data is used.
