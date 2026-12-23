@@ -1,7 +1,7 @@
 name: iOS pilot simulator smoke test
 on:
   push:
-    branches: [test/ios-pilot-smoke]
+    branches: [test/ios-pilot-smoke, test/integrated-native-pilot]
 
 permissions:
   contents: read
@@ -91,7 +91,27 @@ jobs:
       - name: Exercise Personal, Business and Commercial fixtures
         run: |
           maestro --device "$GOWAY_SIM_UDID" test apps/mobile/qa/ios_pilot_smoke.yml
+          printf 'Tested commit: %s\n' "$(git rev-parse HEAD)" >> "$GITHUB_STEP_SUMMARY"
           printf '%s\n' 'iOS Simulator fixture interactions passed. Physical devices and App Store signing were not tested.' >> "$GITHUB_STEP_SUMMARY"
+      - name: Inventory and lint bundled privacy manifests
+        if: always() && env.GOWAY_SIM_APP != ''
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import os
+          import subprocess
+          app = Path(os.environ["GOWAY_SIM_APP"])
+          manifests = sorted(p for p in app.rglob("PrivacyInfo.xcprivacy") if p.is_file())
+          if not manifests:
+              raise SystemExit("No PrivacyInfo.xcprivacy was found in the simulator bundle.")
+          for p in manifests:
+              subprocess.run(["plutil", "-lint", str(p)], check=True)
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
+              summary.write("Parseable simulator privacy manifest resources (not an App Store disclosure or signature check):\n")
+              for p in manifests:
+                  summary.write("- " + str(p.relative_to(app)) + "\n")
+          PY
       - name: Shut down the simulator
         if: always() && env.GOWAY_SIM_UDID != ''
         run: xcrun simctl shutdown "$GOWAY_SIM_UDID" || true

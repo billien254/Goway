@@ -37,6 +37,15 @@ appId: dev.goway.pilot
     element: 'Actual: 75 min · Distance:.*'
     direction: DOWN
 - scrollUntilVisible:
+    element: 'GW-309 · City courier'
+    direction: DOWN
+- scrollUntilVisible:
+    element: 'Actual window: 2026-12-19 23:55 EAT to 2026-12-20 00:10 EAT'
+    direction: DOWN
+- scrollUntilVisible:
+    element: 'Actual: 15 min · Distance:.*'
+    direction: DOWN
+- scrollUntilVisible:
     element: 'Commercial'
     direction: UP
 - tapOn: 'Commercial'
@@ -49,6 +58,7 @@ appId: dev.goway.pilot
 - scrollUntilVisible:
     element: '(?s).*GW-309 · City courier · Offline.*'
     direction: UP
+- assertVisible: '(?s).*Last seen 2026-12-19 23:55 EAT.*'
 - tapOn: '(?s).*GW-309 · City courier · Offline.*'
 - scrollUntilVisible:
     element: 'GW-309 · Trip detail'

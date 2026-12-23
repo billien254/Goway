@@ -1,7 +1,7 @@
 name: Android pilot emulator smoke test
 on:
   push:
-    branches: [test/android-pilot-smoke]
+    branches: [test/android-pilot-smoke, test/integrated-native-pilot]
 
 permissions:
   contents: read
@@ -131,4 +131,5 @@ jobs:
           adb install apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk
           adb shell am start -W -n dev.goway.pilot/.MainActivity
           python3 apps/mobile/qa/android_smoke.py
+          printf 'Tested commit: %s\n' "$(git rev-parse HEAD)" >> "$GITHUB_STEP_SUMMARY"
           printf '%s\n' 'Android API 36 emulator: bundled debug APK installed; mobile fixture smoke test passed. Physical devices and store signing were not tested.' >> "$GITHUB_STEP_SUMMARY"
