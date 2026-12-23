@@ -28,3 +28,11 @@ Real-data pilot outcomes and performance targets; iOS/Android native permission 
 ## Nairobi overnight fleet fixture
 
 Both clients show the Nairobi calendar date on planned and completed trip windows and on each last-seen reading. UTC instants still drive elapsed minutes and the freshness check. The courier fixture crosses local midnight (December 19 at 23:55 to December 20 at 00:10), takes 15 minutes, and still shows Offline with a prior-day last-seen date. Test the display and existing demo flows through Playwright; recheck the layout in signed mobile candidates as part of device QA. No live GPS or location data is used.
+
+## Integrated native pilot smoke
+
+The Android and iOS smoke workflows also accept an explicit push to `test/integrated-native-pilot`. Both run with the existing synthetic fixture app, standard public runners, read-only repository access, no signing credentials, and no uploaded build artifact. Verify their head SHAs against the reviewed candidate. The extended tests check the courier's two local dates, 15-minute duration, dated last-seen reading and Offline status in addition to the existing flows. Android retains its 360 dp, 130% text profile. Accessibility-node assertions do not replace visual or physical-device QA.
+
+The iOS lane separately inventories and lints built privacy manifest resources. This is syntactic bundle evidence only: review actual linked SDK versions and API use, applicable binary SDK signatures and the privacy report from the eventual signed archive. See [Apple's SDK requirements](https://developer.apple.com/support/third-party-SDK-requirements/) and [Expo's privacy manifest guide](https://docs.expo.dev/guides/apple-privacy/). Do not add template declarations solely because the Expo source config has no explicit manifest.
+
+This lane does not run the independent Android 16 KB preflight or hosted workspace verification, and does not sign or distribute store builds.

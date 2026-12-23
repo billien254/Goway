@@ -89,15 +89,19 @@ def main():
     locate(r"Business trip ledger", direction="down")
     locate(r"GW-204 · Service pickup", direction="down")
     locate(r"Actual: 75 min", direction="down")
+    locate(r"GW-309 · City courier", direction="down")
+    locate(r"Actual window: 2026-12-19 23:55 EAT to 2026-12-20 00:10 EAT", direction="down")
+    locate(r"Actual: 15 min", direction="down")
     tap(r"^Commercial$", direction="up")
     locate(r"Vehicle movement", direction="down")
     locate(r"Efficiency: 10\.0 L/100 km", direction="down")
     locate(r"Cost per kilometer: 18\.00 KSh/km", direction="down")
+    locate(r"Last seen 2026-12-19 23:55 EAT", direction="up")
     tap(r"GW-309 · City courier · Offline", direction="up")
     locate(r"GW-309 · Trip detail", direction="down")
     locate(r"Efficiency: Unavailable", direction="down")
     locate(r"Cost per kilometer: Unavailable", direction="down")
-    print("Passed: simulated banner, Personal mode reset, Business timing, Commercial fuel and offline vehicle.")
+    print("Passed: simulated banner, Personal mode reset, Business timing and overnight dates, Commercial fuel and dated offline vehicle.")
 
 
 if __name__ == "__main__":
