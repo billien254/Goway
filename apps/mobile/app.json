@@ -6,6 +6,13 @@
     "orientation": "portrait",
     "userInterfaceStyle": "dark",
     "ios": { "bundleIdentifier": "dev.goway.pilot" },
-    "android": { "package": "dev.goway.pilot" }
+    "android": {
+      "package": "dev.goway.pilot",
+      "blockedPermissions": [
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.SYSTEM_ALERT_WINDOW"
+      ]
+    }
   }
 }

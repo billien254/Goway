@@ -1,7 +1,7 @@
 name: Android ARM64 and 16 KB preflight
 on:
   push:
-    branches: [test/android-16k-preflight, test/android-16k-first-launch-diagnostic]
+    branches: [test/android-16k-preflight, test/android-16k-first-launch-diagnostic, test/android-16k-release-preview]
 
 permissions:
   contents: read
@@ -66,30 +66,31 @@ jobs:
           test -s "$ANDROID_HOME/platforms/android-37.0/android.jar"
       - name: Install pinned app dependencies
         run: npm ci --no-audit --no-fund
-      - name: Build self-contained Android debug APK
+      - name: Build self-contained non-debuggable preview APK
         working-directory: apps/mobile
         shell: bash
         run: |
           ../../node_modules/.bin/expo prebuild --platform android --no-install
-          python3 - <<'PY'
-          from pathlib import Path
-          p = Path("android/app/build.gradle")
-          original = p.read_text()
-          if original.count("\nreact {") != 1 or any(
-              line.strip().startswith("debuggableVariants =") for line in original.splitlines()):
-              raise SystemExit("Expo Gradle template changed; review offline debug bundling.")
-          p.write_text(original.replace("\nreact {", "\nreact {\n    debuggableVariants = []", 1))
-          PY
+          # Release variant uses Expo's generated test/debug keystore on this
+          # disposable runner. No production signing material or upload.
           cd android
-          ./gradlew :app:assembleDebug '-PreactNativeArchitectures=arm64-v8a,x86_64' --no-daemon --max-workers=2
-          unzip -l app/build/outputs/apk/debug/app-debug.apk | grep 'assets/index.android.bundle'
+          ./gradlew :app:assembleRelease '-PreactNativeArchitectures=arm64-v8a,x86_64' --no-daemon --max-workers=2
+          apk=app/build/outputs/apk/release/app-release.apk
+          unzip -l "$apk" | grep 'assets/index.android.bundle'
+          "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify "$apk"
+          badging=$("$ANDROID_HOME/build-tools/37.0.0/aapt" dump badging "$apk")
+          if grep -q '^application-debuggable' <<< "$badging"; then
+            echo 'Expected a non-debuggable preview variant.'
+            exit 1
+          fi
+          grep -q "^package: name='dev.goway.pilot'" <<< "$badging"
       - name: Verify 64-bit native libraries and APK ZIP alignment
         shell: bash
         run: |
-          apk=apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk
+          apk=apps/mobile/android/app/build/outputs/apk/release/app-release.apk
           python3 apps/mobile/qa/android_page_sizes.py "$apk" --require-uncompressed
           "$ANDROID_HOME/build-tools/37.0.0/zipalign" -c -P 16 -v 4 "$apk"
-          printf '%s\n' 'ARM64 and x86_64 ELF segments and the debug APK ZIP alignment passed 16 KB checks.' >> "$GITHUB_STEP_SUMMARY"
+          printf '%s\n' 'ARM64 and x86_64 ELF segments and the test-signed release-variant APK ZIP alignment passed 16 KB checks.' >> "$GITHUB_STEP_SUMMARY"
       - name: Inspect requested permissions from the built APK
         shell: bash
         run: |
@@ -99,13 +100,23 @@ jobs:
           import subprocess
           from pathlib import Path
           aapt = Path(os.environ["ANDROID_HOME"]) / "build-tools/37.0.0/aapt"
-          apk = "apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk"
+          apk = "apps/mobile/android/app/build/outputs/apk/release/app-release.apk"
           output = subprocess.check_output([str(aapt), "dump", "permissions", apk], text=True, timeout=30)
           names = sorted(set(re.findall(r"(?m)^uses-permission(?:-sdk-[0-9]+)?: name='([a-zA-Z0-9_.]{1,150})'", output)))
           print("Requested permission names from the merged APK manifest:")
           for name in names:
               print("  " + name)
           print(f"Matched permissions: {len(names)}")
+          forbidden = {
+              "android.permission.ACCESS_LOCAL_NETWORK",
+              "android.permission.SYSTEM_ALERT_WINDOW",
+              "android.permission.READ_EXTERNAL_STORAGE",
+              "android.permission.WRITE_EXTERNAL_STORAGE",
+          }
+          if not names or "android.permission.INTERNET" not in names:
+              raise SystemExit("Could not verify expected preview permissions.")
+          if forbidden.intersection(names):
+              raise SystemExit("Unexpected development or legacy storage permission in preview APK.")
           PY
       - name: Install Android emulator and system image
         run: sdkmanager --sdk_root="$ANDROID_HOME" --install "platform-tools" "emulator" "$ANDROID_IMAGE"
@@ -160,7 +171,7 @@ jobs:
           adb shell svc wifi disable
           adb shell svc data disable
           test -z "$(adb reverse --list)"
-          adb install apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk
+          adb install apps/mobile/android/app/build/outputs/apk/release/app-release.apk
           adb shell am start -W -n dev.goway.pilot/.MainActivity
           python3 apps/mobile/qa/android_first_launch.py
           python3 apps/mobile/qa/android_smoke.py
