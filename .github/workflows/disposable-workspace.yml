@@ -1,7 +1,7 @@
 name: Disposable workspace isolation
 on:
   push:
-    branches: [test/disposable-workspace-ci]
+    branches: [test/disposable-workspace-ci, build/secure-trip-completion]
 
 permissions:
   contents: read
@@ -44,12 +44,12 @@ jobs:
             echo "::error::Disposable Supabase failed to start; reproduce on a private runner for detailed logs."
             exit 1
           }
-      - name: Verify workspace access and revocation
+      - name: Verify workspace access, trip completion and revocation
         shell: bash
         run: |
           supabase status -o json 2>/dev/null |
             node supabase/integration/workspace.ci.mjs
-          printf '%s\n' 'Disposable Auth, PostgREST and PostgreSQL workspace isolation passed. Hosted staging has not been tested.' >> "$GITHUB_STEP_SUMMARY"
+          printf '%s\n' 'Disposable Auth, PostgREST and PostgreSQL workspace isolation and trip completion passed. Hosted staging has not been tested.' >> "$GITHUB_STEP_SUMMARY"
       - name: Stop disposable services
         if: always()
         run: supabase stop --no-backup >/dev/null 2>&1

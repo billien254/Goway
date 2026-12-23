@@ -36,3 +36,11 @@ The Android and iOS smoke workflows also accept an explicit push to `test/integr
 The iOS lane separately inventories and lints built privacy manifest resources. This is syntactic bundle evidence only: review actual linked SDK versions and API use, applicable binary SDK signatures and the privacy report from the eventual signed archive. See [Apple's SDK requirements](https://developer.apple.com/support/third-party-SDK-requirements/) and [Expo's privacy manifest guide](https://docs.expo.dev/guides/apple-privacy/). Do not add template declarations solely because the Expo source config has no explicit manifest.
 
 This lane does not run the independent Android 16 KB preflight or hosted workspace verification, and does not sign or distribute store builds.
+
+
+## Synthetic trip completion foundation
+
+- The second migration adds the scoped RPC for first-write-only trip completion; no direct mutation grants, UI change, hosted migration or real data.
+- Local verification: all 19 Node/embedded PostgreSQL tests passed. New cases cover unauthenticated, anonymous, inactive, cross-tenant and wrong-driver denials; denied direct writes; valid assigned-driver, admin and dispatcher completions; exact retry versus conflicting data; reversed, non-finite, future and over-precision inputs; preservation of planned times, assignment, previous values and null fuel; revocation with unchanged data.
+- The disposable Supabase workflow now also checks the RPC with actual local Auth-issued JWTs and PostgREST, including access denial, concurrent exact and conflicting requests, persisted metrics, unknown fuel, and fixture-only cleanup. Its new branch run is a separate verification gate. Do not infer a pass from local tests or treat that run as hosted staging.
+- Before adding a real UI or any real records, verify the real disposable run, then validate the web staging request path, correct transaction/audit behavior under concurrent access, permissions and real-data/privacy gates. No live location, entitlement or payment functionality is introduced.
