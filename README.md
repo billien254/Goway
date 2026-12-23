@@ -32,6 +32,8 @@ The local Linux test runner can use system Chromium via `GOWAY_CHROMIUM=/usr/bin
 
 ## Project documents
 
+- [Pilot user guide](docs/USER_GUIDE.md) and [fleet operations and administrator manual](docs/OPERATIONS_MANUAL.md)
+
 - [Master product specification](docs/MASTER_PRODUCT_SPECIFICATION.md)
 - [Architecture](docs/ARCHITECTURE.md) and [data model](docs/DATA_MODEL.md)
 - [Development status](docs/DEVELOPMENT_STATUS.md), [decisions](docs/PROJECT_DECISIONS.md), and [next session](docs/NEXT_SESSION.md)

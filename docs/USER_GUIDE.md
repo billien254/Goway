@@ -1,0 +1,60 @@
+# GoWay user guide — pilot edition 0.1
+
+Reviewed against the 23 December 2026 fixture candidate (`94e70a6`). This guide describes **the internal demonstration, not a released commercial app**. The same three experiences appear on web and in the Expo mobile preview. Use fictional records only. There are no live routes, GPS positions, road-condition updates, user accounts in the fixture screens, payments or real subscriptions.
+
+## 1. Open the preview
+
+- Web: open the internal preview address provided by your tester/administrator. Developers can run the local app using the [setup instructions](../README.md).
+- Mobile: use an approved internal test build, if your administrator has one available. No public app-store download is available from this checkpoint. See the [private distribution precautions](RELEASE_READINESS.md#before-sharing-an-installable-cloud-preview).
+- Look for **Simulated pilot** and the sample-data warning before starting. No location permission or real payment is needed to explore the fixture screens.
+- Select **Personal**, **Business** or **Commercial**. Switching changes the sample screen, not an authenticated workspace or subscription. On mobile, scroll to see the full screen.
+
+## 2. Personal: plan a sample journey
+
+1. Select **Personal**.
+2. Under **Plan a sample route**, choose **Westlands** as Starting point, **Upper Hill** as Destination and **Driving** as Travel mode. The web uses selection menus; mobile uses selectable buttons.
+3. Select **Show sample route**. Expected result: **7.4 km · 22 min**, sample via Waiyaki Way and Uhuru Highway.
+4. Change any selection; the old result clears. Try Kilimani → Upper Hill with Walking (4.1 km, 55 min). Selecting the same origin and destination asks you to choose a different destination. Unsupported combinations display a no-sample-route notice rather than an estimate.
+5. Read the example roadworks report, marked **Unverified sample**. It is not a current traffic alert.
+
+These sample estimates are not directions or travel-time promises. Do not follow them on the road. Driving and Walking are the only currently selectable modes; there is no live navigation, turn-by-turn instruction, public transport or hazard submission.
+
+## 3. Business: review time and distance
+
+1. Select **Business** and find **Business trip ledger**.
+2. Review each fictional vehicle’s planned and actual times and distance. All displayed dates and times use East Africa Time (EAT).
+3. Find **GW-204 · Service pickup**. Actual start 2026-12-20 08:00 EAT and end 09:15 EAT give **75 min**. Distance is 30.0 km.
+4. Find **GW-309 · City courier**. Its actual window crosses midnight: 2026-12-19 23:55 EAT to 2026-12-20 00:10 EAT, for **15 min**, not a negative duration or a full day.
+5. If an actual end is missing, the actual duration is **Unavailable**, not zero. Do not use planned duration as actual time.
+
+This ledger is read-only sample data; assignment, expense entry, trip editing, synchronization and exports are not available today.
+
+## 4. Commercial: inspect a fleet snapshot
+
+1. Select **Commercial** and locate **Vehicle movement**.
+2. Choose **GW-101 · Delivery van**. In the simulated snapshot it is Moving. Review its detail card: 12.0 L, KSh 2,160 total, 10.0 L/100 km and KSh 18.00/km (based on 120 km in the sample).
+3. Choose **GW-204 · Service pickup**. It is Idle in the snapshot; fuel data and rates are unavailable, rather than presumed zero.
+4. Choose **GW-309 · City courier**. It is Offline, last seen 2026-12-19 23:55 EAT. Its actual trip is 15 min; its zero-distance fuel and cost rates are **Unavailable**.
+5. Compare planned and actual time only when both durations are known. Missing data must not be interpreted as zero, a stopped vehicle, or a successful trip.
+
+Moving and Idle describe recent sample motion. Offline means the sample reading is stale or invalid; it does not mean a vehicle is stationary. The web identifies a fixed simulated snapshot. Neither client ingests live telemetry.
+
+## 5. Accounts, plans and privacy
+
+- The fixture preview is free to explore. There is no sign-up, renewal, upgrade, payment method, cancellation or trial clock in it.
+- One month of free trial access for eligible new users is planned for the commercial product. Pricing, eligibility, checkout, renewal terms and payment providers have not been finalized. No payment is collected in this preview.
+- A separate invitation-only **web** staging sign-in can be enabled by an administrator for approved synthetic accounts only. It does not enable real fleet data. See the [operations manual](OPERATIONS_MANUAL.md#3-invitation-only-staging-web).
+- Do not enter names, vehicle registrations, locations, payment data or company records into a demonstration. Use an approved test account only. Public sign-up, native sign-in, account deletion and privacy request workflows are not enabled yet.
+
+## 6. Troubleshooting
+
+| What you see | What to do |
+| --- | --- |
+| No sample route | Check origin and destination and the selected mode; try the example in section 2. No mode is silently substituted. |
+| An estimate disappeared | Changing the route choices intentionally clears the previous result. Select Show sample route again. |
+| Offline vehicle or Unavailable fuel/duration | Treat it as incomplete information, not zero or proof that a vehicle stopped. |
+| Staging sign-in not enabled | Return to the fixture demo. Ask the authorized staging administrator about access rather than creating an account. |
+| Unexpected device permission screen | Do not grant unexpected permissions just to complete the demo. Record the permission name if visible and report the device/OS. The 16 KB Android first-launch check remains open. |
+| App cannot open or controls are unreadable | Note the screen and app build identifier, device/OS and reproduction steps. Do not include names, credentials or location information in the report. |
+
+Give issues to the person who provided the test build. A public support address, incident process and privacy-request service must be established before launch. For current technical limits, see [release readiness](RELEASE_READINESS.md).
