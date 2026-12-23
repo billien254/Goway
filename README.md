@@ -1,21 +1,50 @@
 # GoWay
 
-**Find your way. Move smarter.** An early Kenya-first mobility and fleet pilot with Personal, Business and Commercial experiences in one product. The checked-in fixture client does not provide live navigation, accounts, vehicle tracking or billing.
+**Find your way. Move smarter.**
 
-## Run the internal pilot
+GoWay is a Kenya-first mobility and fleet-management application in development, designed for individuals, businesses and commercial fleet operators. The current runnable pilot uses fictional data to demonstrate routes, trips, vehicle status, fuel consumption and time management.
 
-Use Node.js 24 and npm.
+> **Project status: internal pilot · not yet commercially released.** Live navigation, GPS telemetry, hosted accounts, payments and App Store/Google Play distribution are not enabled in this version.
+
+## Explore the app
+
+| Experience | Current pilot | Planned for commercial release |
+| --- | --- | --- |
+| Personal | Driving and walking route examples, road reports and mode selection | Live routing, validated coverage and permission-controlled location |
+| Business | Sample work-trip ledger and duration summaries | Authorized trip recording, expenses and organization reporting |
+| Commercial | Sample fleet movement status, last-seen dates, fuel metrics and trip timing | Live fleet telemetry, driver/vehicle assignments and operational reporting |
+
+The web and mobile clients share a TypeScript domain model. The invitation-only web staging sign-in and organization authorization foundations are separate from the default fixture experience. There is no public signup or real customer data.
+
+## Getting started
+
+**Requirements:** Node.js 24 and npm. For mobile, a compatible Expo development environment.
 
 ```sh
 npm ci
 npm run dev:web
 ```
 
-Open `http://localhost:3000`. On Personal, Westlands → Upper Hill by Driving is an available fixture. Select Business for the trip ledger, or Commercial and pick a vehicle to see last seen, fuel and actual vs planned time.
+Open [http://localhost:3000](http://localhost:3000). Try the Westlands → Upper Hill driving fixture, then switch to Business or Commercial to explore sample trips and fuel/time figures.
 
-For the Expo mobile project, run `npm run dev:mobile` and use a compatible development environment. No production account, signing key or device permission is needed to export the fixture JavaScript bundles locally.
+```sh
+npm run dev:mobile
+```
 
-## Verify before publishing a change
+Run the mobile project in a compatible development environment. No production credentials or signing key are needed for fixture JavaScript bundle exports.
+
+## Technology and repository layout
+
+| Path | Purpose |
+| --- | --- |
+| [apps/web](apps/web) | Next.js web application and staging access |
+| [apps/mobile](apps/mobile) | Expo / React Native app for Android and iOS |
+| [packages/domain](packages/domain) | Shared TypeScript business rules and fixture models |
+| [supabase](supabase) | PostgreSQL schema, tenant-isolation policies and integration tests |
+| [docs](docs) | Architecture, product requirements, guides and release readiness |
+| [.github/workflows](.github/workflows) | Automated native preview and disposable database checks |
+
+## Quality and verification
 
 ```sh
 npm ci
@@ -28,13 +57,35 @@ npm run test:web
 git diff --check
 ```
 
-The local Linux test runner can use system Chromium via `GOWAY_CHROMIUM=/usr/bin/chromium npm run test:web`. Expo bundle export is not a signed app build and is not a substitute for device QA. Database tests run against embedded PostgreSQL with mocked Supabase identity; use a real staging project before adding production services.
+For an existing Chromium binary on Linux, use `GOWAY_CHROMIUM=/usr/bin/chromium npm run test:web`.
 
-## Project documents
+Verified pilot milestones (23 December 2026):
 
-- [Pilot user guide](docs/USER_GUIDE.md) and [fleet operations and administrator manual](docs/OPERATIONS_MANUAL.md)
+- [Android emulator](https://github.com/billien254/Goway/actions/runs/51298388534) and [iOS simulator](https://github.com/billien254/Goway/actions/runs/51298388597): native fixture experiences passed.
+- [Android 16 KB preview](https://github.com/billien254/Goway/actions/runs/51379691814): test-signed non-debuggable APK alignment and offline emulator startup passed.
+- [Disposable workspace isolation](https://github.com/billien254/Goway/actions/runs/50643977043): verified synthetic tenant isolation and revocation.
 
+These are development checks, not physical-device certification, a signed distribution build or proof of production-provider behavior. See [verification guidance](docs/VERIFICATION.md) and the [release checklist](docs/RELEASE_READINESS.md).
+
+## Documentation
+
+- [User guide](docs/USER_GUIDE.md) — Personal, Business and Commercial walkthrough
+- [Operations and administrator manual](docs/OPERATIONS_MANUAL.md) — fleet workflow, access and troubleshooting
 - [Master product specification](docs/MASTER_PRODUCT_SPECIFICATION.md)
 - [Architecture](docs/ARCHITECTURE.md) and [data model](docs/DATA_MODEL.md)
-- [Development status](docs/DEVELOPMENT_STATUS.md), [decisions](docs/PROJECT_DECISIONS.md), and [next session](docs/NEXT_SESSION.md)
-- [Commercial release checklist](docs/RELEASE_READINESS.md)
+- [Development status](docs/DEVELOPMENT_STATUS.md), [project decisions](docs/PROJECT_DECISIONS.md) and [next session](docs/NEXT_SESSION.md)
+- [Kenya commerce readiness](docs/COMMERCE_READINESS_KE.md) and [real-data privacy gates](docs/KE_REAL_DATA_GATE.md)
+
+## Release roadmap
+
+1. Complete and verify tenant-scoped trip/fuel recording and staging authentication.
+2. Validate route-provider coverage, attribution and data handling in Kenya.
+3. Prepare the one-month new-user trial and compliant payment options, including M-Pesa and PayPal; verify the requested Global Pays provider before integration.
+4. Finish physical-device QA, privacy and account deletion checks, signed builds and store submission preparation.
+
+No production subscriptions, payments, real fleet tracking or store release are implied by this pilot. Keep test data fictional, protect credentials and do not collect live location before the applicable privacy and consent gates are met.
+
+## Project maintenance
+
+Development changes are reviewed in [draft pull requests](https://github.com/billien254/Goway/pulls). The `develop` branch presents the current integrated pilot for inspection; `main` remains the release baseline until the reviewed release is approved.
+
