@@ -24,6 +24,40 @@ def deny_button(root):
     return None
 
 
+def controller_summary(root):
+    """Return only bounded framework resource IDs and state; no text or raw hierarchy."""
+    rows = []
+    for node in root.iter("node"):
+        package = node.get("package")
+        resource = node.get("resource-id", "")
+        if package not in CONTROLLERS:
+            continue
+        prefix = package + ":id/"
+        if not resource.startswith(prefix):
+            continue
+        suffix = resource[len(prefix):]
+        if not re.fullmatch(r"[A-Za-z0-9_]{1,80}", suffix):
+            continue
+        row = (resource, node.get("enabled") == "true", node.get("clickable") == "true",
+               visible_point(node.get("bounds")) is not None)
+        if row not in rows:
+            rows.append(row)
+        if len(rows) >= 40:
+            break
+    return rows
+
+
+def report_prompt():
+    try:
+        root = snapshot()
+        rows = controller_summary(root)
+        print(f"Permission controller resource controls: {len(rows)} (capped at 40)")
+        for resource, enabled, clickable, in_viewport in rows:
+            print(f"  {resource}; enabled={enabled}; clickable={clickable}; in_viewport={in_viewport}")
+    except (subprocess.SubprocessError, ElementTree.ParseError) as error:
+        print(f"No fresh permission hierarchy: {type(error).__name__}")
+
+
 def main():
     if os.environ.get("ANDROID_SERIAL") != "emulator-5554" or adb(
         "shell", "getprop", "ro.kernel.qemu"
@@ -49,6 +83,7 @@ def main():
     # not the complete hierarchy or logs from other packages.
     print(f"GoWay resumed: {any(APP in line for line in matches)}; "
           f"permission controller resumed: {any(pkg in line for pkg in CONTROLLERS for line in matches)}")
+    report_prompt()
     raise SystemExit("The fixture screen did not become visible after declining optional permissions.")
 
 

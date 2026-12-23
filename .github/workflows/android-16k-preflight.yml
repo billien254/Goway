@@ -1,7 +1,7 @@
 name: Android ARM64 and 16 KB preflight
 on:
   push:
-    branches: [test/android-16k-preflight]
+    branches: [test/android-16k-preflight, test/android-16k-first-launch-diagnostic]
 
 permissions:
   contents: read
@@ -90,6 +90,23 @@ jobs:
           python3 apps/mobile/qa/android_page_sizes.py "$apk" --require-uncompressed
           "$ANDROID_HOME/build-tools/37.0.0/zipalign" -c -P 16 -v 4 "$apk"
           printf '%s\n' 'ARM64 and x86_64 ELF segments and the debug APK ZIP alignment passed 16 KB checks.' >> "$GITHUB_STEP_SUMMARY"
+      - name: Inspect requested permissions from the built APK
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import os
+          import re
+          import subprocess
+          from pathlib import Path
+          aapt = Path(os.environ["ANDROID_HOME"]) / "build-tools/37.0.0/aapt"
+          apk = "apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk"
+          output = subprocess.check_output([str(aapt), "dump", "permissions", apk], text=True, timeout=30)
+          names = sorted(set(re.findall(r"(?m)^uses-permission(?:-sdk-[0-9]+)?: name='([a-zA-Z0-9_.]{1,150})'", output)))
+          print("Requested permission names from the merged APK manifest:")
+          for name in names:
+              print("  " + name)
+          print(f"Matched permissions: {len(names)}")
+          PY
       - name: Install Android emulator and system image
         run: sdkmanager --sdk_root="$ANDROID_HOME" --install "platform-tools" "emulator" "$ANDROID_IMAGE"
       - name: Launch offline and exercise the mobile pilot

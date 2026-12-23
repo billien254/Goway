@@ -15,3 +15,7 @@ Follow [Android’s 16 KB guidance](https://developer.android.com/guide/practice
 ## First native preflight evidence
 
 [Run 50662741823](https://github.com/billien254/Goway/actions/runs/50662741823) verified 17 native libraries per architecture and passed the APK ZIP-alignment check. The debug app installed on the verified 16 KB x86_64 system with backcompat off, but Android showed a first-launch permission dialog instead of the fixture screen. The UI assertion did not pass. The follow-up explicitly declines known Android system permission buttons on the disposable emulator, never grants a permission, and still requires actual fixture assertions. Review the merged manifest and verify first-launch permissions on the signed release candidate separately.
+
+## Targeted first-launch diagnostic
+
+The `test/android-16k-first-launch-diagnostic` branch runs the same isolated 16 KB preflight with the current candidate. The merged APK permission-name inventory and bounded permission-controller resource IDs, enabled/clickable state and in-viewport flag can identify why the previous deny-only selector did not advance. The diagnostic never logs raw UI hierarchy, button text or credentials, never grants or pre-grants permissions, and still fails unless the fixture UI actually runs. Run its pure-selector tests with `python3 -m unittest discover -s apps/mobile/qa -p test_android_first_launch.py` before committing. No Play-ready conclusion follows from a permission-name list or passing alignment alone.
