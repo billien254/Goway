@@ -72,15 +72,59 @@ async function workspace(account,org) {
   return resolveWorkspace(new Request(url,{headers:account ? {authorization:'Bearer '+account.token} : {}}),
     {origin:cfg.api.origin,key:cfg.anon},localFetch);
 }
+// Use only local Auth-issued user bearer tokens and the anonymous API key.
+// No service-role token is sent to PostgREST or the application endpoint.
+async function rpc(account, org, trip, override = {}) {
+  return localFetch(new URL('/rest/v1/rpc/record_trip_completion', cfg.api), {
+    method: 'POST', headers: {
+      apikey: cfg.anon, authorization: 'Bearer ' + (account?.token ?? cfg.anon),
+      'content-type': 'application/json',
+    },
+    body: JSON.stringify({
+      p_organization_id: org, p_trip_id: trip,
+      p_actual_start: '2026-01-01T06:05:00Z', p_actual_end: '2026-01-01T07:20:00Z',
+      p_distance_km: 120, p_fuel_liters: 12, p_fuel_cost_kes_cents: 216000,
+      ...override,
+    }),
+    signal: AbortSignal.timeout(8000),
+  });
+}
+async function tripRequest(account, org, trip, patch) {
+  const url = new URL('/rest/v1/trips', cfg.api);
+  url.searchParams.set('organization_id','eq.' + org);
+  url.searchParams.set('id','eq.' + trip);
+  url.searchParams.set('select','organization_id,id,driver_id,vehicle_id,actual_start,actual_end,distance_km,fuel_liters,fuel_cost_kes_cents');
+  return localFetch(url,{method:patch ? 'PATCH' : 'GET',
+    headers:{apikey:cfg.anon,authorization:'Bearer '+account.token,'content-type':'application/json'},
+    body:patch ? JSON.stringify(patch) : undefined,signal:AbortSignal.timeout(8000)});
+}
+async function expectRpc(response, status, result) {
+  assert.equal(response.status,status);
+  const body=await response.json();
+  if (status === 200) assert.equal(body,result);
+  else assert.equal(body.code,result);
+}
+const [va,vb,ta,tb,tc,td,te]=Array.from({length:7},()=>randomUUID());
 let failure;
+let stage = "fixture-setup";
 try {
   query('select 1 from public.memberships limit 0;');
-  const [one,two]=[await createFixtureUser(),await createFixtureUser()];
+  const [one,two,three,four]=[await createFixtureUser(),await createFixtureUser(),await createFixtureUser(),await createFixtureUser()];
   query(`begin;
     insert into public.organizations(id,name) values (${sqlId(orgs[0])},'Synthetic Alpha'),(${sqlId(orgs[1])},'Synthetic Beta');
     insert into public.memberships(organization_id,user_id,role) values
-      (${sqlId(orgs[0])},${sqlId(one.id)},'dispatcher'),(${sqlId(orgs[1])},${sqlId(two.id)},'driver');
+      (${sqlId(orgs[0])},${sqlId(one.id)},'dispatcher'),(${sqlId(orgs[1])},${sqlId(two.id)},'driver'),
+      (${sqlId(orgs[0])},${sqlId(three.id)},'driver'),(${sqlId(orgs[0])},${sqlId(four.id)},'driver');
+    insert into public.vehicles(organization_id,id,display_name) values
+      (${sqlId(orgs[0])},${sqlId(va)},'Fixture Alpha Van'),(${sqlId(orgs[1])},${sqlId(vb)},'Fixture Beta Van');
+    insert into public.trips(organization_id,id,vehicle_id,driver_id,planned_start,planned_end) values
+      (${sqlId(orgs[0])},${sqlId(ta)},${sqlId(va)},${sqlId(three.id)},'2026-01-01T06:00Z','2026-01-01T07:00Z'),
+      (${sqlId(orgs[1])},${sqlId(tb)},${sqlId(vb)},${sqlId(two.id)},'2026-01-01T06:00Z','2026-01-01T07:00Z'),
+      (${sqlId(orgs[0])},${sqlId(tc)},${sqlId(va)},${sqlId(four.id)},'2026-01-01T06:00Z','2026-01-01T07:00Z'),
+      (${sqlId(orgs[0])},${sqlId(td)},${sqlId(va)},${sqlId(four.id)},'2026-01-01T06:00Z','2026-01-01T07:00Z'),
+      (${sqlId(orgs[0])},${sqlId(te)},${sqlId(va)},${sqlId(four.id)},'2026-01-01T06:00Z','2026-01-01T07:00Z');
     commit;`);
+  stage = "workspace-access";
   for (const [actor,org,name,role] of [[one,orgs[0],'Synthetic Alpha','dispatcher'],[two,orgs[1],'Synthetic Beta','driver']]) {
     const result=await workspace(actor,org);
     assert.equal(result.status,200);
@@ -90,16 +134,80 @@ try {
   assert.equal((await workspace(one,orgs[1])).status,403);
   assert.equal((await workspace(two,orgs[0])).status,403);
   assert.equal((await workspace(null,orgs[0])).status,401);
+  stage = "rpc-access";
+  // Anonymous and foreign-tenant users cannot execute the mutation. A driver
+  // cannot edit another driver's trip, even inside the same organization.
+  await expectRpc(await rpc(null,orgs[0],ta),401,'42501');
+  await expectRpc(await rpc(two,orgs[0],ta),403,'42501');
+  await expectRpc(await rpc(three,orgs[0],tc),403,'42501');
+  await expectRpc(await rpc(three,orgs[1],tb),403,'42501');
+  stage = "rpc-validation";
+  await expectRpc(await rpc(three,orgs[0],ta,{p_fuel_liters:-1}),400,'22023');
+  const direct=await tripRequest(three,orgs[0],ta,{distance_km:999});
+  assert.equal(direct.status,403);
+  assert.equal((await direct.json()).code,'42501');
+  const baseline=await tripRequest(three,orgs[0],ta);
+  assert.equal(baseline.status,200);
+  assert.equal((await baseline.json())[0].actual_end,null);
+  stage = "rpc-recording";
+  await expectRpc(await rpc(three,orgs[0],ta),200,'recorded');
+  await expectRpc(await rpc(one,orgs[0],ta),200,'already_recorded');
+  await expectRpc(await rpc(one,orgs[0],ta,{p_fuel_liters:13}),409,'23505');
+  await expectRpc(await rpc(one,orgs[0],tc,{p_distance_km:0,p_fuel_liters:null,p_fuel_cost_kes_cents:null}),200,'recorded');
+  stage = "rpc-concurrency";
+  // Independent HTTP requests must serialize on the locked trip. The same
+  // payload has one write; conflicting values have one winner, never a rewrite.
+  const equal=await Promise.all([rpc(one,orgs[0],td),rpc(four,orgs[0],td)]);
+  assert.deepEqual(equal.map(r=>r.status),[200,200]);
+  assert.deepEqual((await Promise.all(equal.map(r=>r.json()))).sort(),['already_recorded','recorded']);
+  const contest=await Promise.all([rpc(one,orgs[0],te,{p_fuel_liters:10}),rpc(four,orgs[0],te,{p_fuel_liters:11})]);
+  assert.deepEqual(contest.map(r=>r.status).sort((a,b)=>a-b),[200,409]);
+  const winner=contest.findIndex(r=>r.status===200);
+  await expectRpc(contest[winner],200,'recorded');
+  await expectRpc(contest[1-winner],409,'23505');
+  const winnerRead=await tripRequest(four,orgs[0],te);
+  assert.equal(winnerRead.status,200);
+  assert.equal(Number((await winnerRead.json())[0].fuel_liters),10+winner);
+  stage = "rpc-persistence";
+  const committed=await tripRequest(three,orgs[0],ta);
+  assert.equal(committed.status,200);
+  const [logged]=await committed.json();
+  assert.equal(logged.driver_id,three.id);
+  assert.equal(logged.vehicle_id,va);
+  assert.equal(new Date(logged.actual_end).toISOString(),'2026-01-01T07:20:00.000Z');
+  assert.equal(Number(logged.distance_km),120);
+  assert.equal(Number(logged.fuel_liters),12);
+  assert.equal(Number(logged.fuel_cost_kes_cents),216000);
+  const betaRead=await tripRequest(two,orgs[1],tb);
+  assert.equal(betaRead.status,200);
+  assert.equal((await betaRead.json())[0].actual_end,null);
+  const missing=await tripRequest(four,orgs[0],tc);
+  assert.equal(missing.status,200);
+  const [missingRow]=await missing.json();
+  assert.equal(missingRow.distance_km,0);
+  assert.equal(missingRow.fuel_liters,null);
+  assert.equal(missingRow.fuel_cost_kes_cents,null);
+
+  stage = "revocation";
   query(`update public.memberships set active=false where organization_id=${sqlId(orgs[0])} and user_id=${sqlId(one.id)};`);
   assert.equal((await workspace(one,orgs[0])).status,403);
+  await expectRpc(await rpc(one,orgs[0],ta),403,'42501');
+  query(`update public.memberships set active=false where organization_id=${sqlId(orgs[0])} and user_id=${sqlId(three.id)};`);
+  await expectRpc(await rpc(three,orgs[0],ta),403,'42501');
+  const inaccessible=await tripRequest(three,orgs[0],ta);
+  assert.equal(inaccessible.status,200);
+  assert.deepEqual(await inaccessible.json(),[]);
 } catch (error) { failure = error; }
 finally {
-  try { if (users.length) query('delete from public.organizations where id in ('+orgs.map(sqlId).join(',')+');'); }
-  catch (error) { failure ??= error; }
+  try { if (users.length) query('begin; delete from public.trips where organization_id in ('+orgs.map(sqlId).join(',')+'); delete from public.organizations where id in ('+orgs.map(sqlId).join(',')+'); commit;'); }
+  catch (error) { if (!failure) { stage = "cleanup"; failure = error; } }
   for (const id of users) {
     try { await auth('/auth/v1/admin/users/'+id,cfg.service,{method:'DELETE'}); }
-    catch (error) { failure ??= error; }
+    catch (error) { if (!failure) { stage = "cleanup"; failure = error; } }
   }
 }
-if (failure) throw failure;
-console.log('Disposable Supabase workspace integration passed.');
+if (failure) {
+  console.error("Disposable fixture phase failed: " + stage);
+  throw failure;
+}
+console.log('Disposable Supabase workspace and trip completion integration passed.');
