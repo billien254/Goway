@@ -366,6 +366,14 @@ try {
       apiOrigin:cfg.api.origin,anonKey:cfg.anon,
       accountA:{email:one.email,password:one.password},accountB:{email:two.email,password:two.password},
       accountC:{email:three.email,password:three.password},tripIds:{ta,tb,tc,td,te,tf},
+      enableCompletion:process.env.GOWAY_NATIVE_COMPLETION_DISPOSABLE==='1',
+      verifyPersisted:async()=>{
+        const response=await tripRequest(three,orgs[0],tf);assert.equal(response.status,200);
+        const [recorded]=await response.json();assert.equal(recorded.driver_id,three.id);
+        assert.equal(new Date(recorded.actual_start).toISOString(),'2026-12-19T20:55:00.000Z');
+        assert.equal(new Date(recorded.actual_end).toISOString(),'2026-12-19T21:10:00.000Z');
+        assert.equal(Number(recorded.distance_km),120);assert.equal(Number(recorded.fuel_liters),12);assert.equal(Number(recorded.fuel_cost_kes_cents),216000);
+      },
       alpha:{id:orgs[0],name:'Synthetic Alpha',role:'dispatcher'},
       beta:{id:orgs[1],name:'Synthetic Beta',role:'driver'},
       revokeA:()=>query(`update public.memberships set active=false where organization_id=${sqlId(orgs[0])} and user_id=${sqlId(one.id)};`),
@@ -406,3 +414,5 @@ if (process.env.GOWAY_TRIAL_DISPOSABLE === '1') console.log('Disposable Auth/Pos
 if (process.env.GOWAY_TRIAL_BROWSER_DISPOSABLE === '1') console.log('Disposable Auth/PostgREST browser trial integration passed.');
 
 if (process.env.GOWAY_NATIVE_IDENTITY_DISPOSABLE === '1') console.log('Disposable Auth/PostgREST native session controller integration passed.');
+
+if (process.env.GOWAY_NATIVE_COMPLETION_DISPOSABLE === '1') console.log('Disposable Auth/PostgREST native trip completion replay and persisted readback passed.');

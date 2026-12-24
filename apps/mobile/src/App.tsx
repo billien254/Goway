@@ -92,7 +92,7 @@ function Content() {
     </ScrollView></SafeAreaView>;
 }
 
-export default function App() { return <SafeAreaProvider>{nativeStaging?<NativeStaging config={nativeStaging}/>:<Content/>}</SafeAreaProvider>; }
+export default function App() { return <SafeAreaProvider>{nativeStaging?<NativeStaging config={nativeStaging} completionEnabled={process.env.EXPO_PUBLIC_GOWAY_NATIVE_TRIP_COMPLETION==='1'}/>:<Content/>}</SafeAreaProvider>; }
 
 const styles = StyleSheet.create({
   safe:{flex:1,backgroundColor:theme.bg},screen:{padding:16,paddingBottom:36,gap:14},

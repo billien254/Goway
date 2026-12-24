@@ -3,14 +3,14 @@
 import assert from 'node:assert/strict';
 import { createNativeProvider, createNativeSession, nativeStagingConfig } from '../../apps/mobile/src/staging/identity.ts';
 
-export async function verifyNativeIdentity({apiOrigin,anonKey,accountA,accountB,accountC,alpha,beta,tripIds,revokeA,changeRoleB}) {
+export async function verifyNativeIdentity({apiOrigin,anonKey,accountA,accountB,accountC,alpha,beta,tripIds,revokeA,changeRoleB,enableCompletion=false,verifyPersisted}) {
   const api=new URL(apiOrigin);
   assert.equal(api.protocol,'http:');assert.equal(api.hostname,'127.0.0.1');
   assert.ok(api.port);assert.equal(api.pathname,'/');
   const config=nativeStagingConfig({enabled:'1',url:'https://nativefixture.supabase.co',key:'sb_publishable_fixture_native_only_000000'});
   assert.ok(config);
   const accessTokens=new Set();
-  let failNextMembership=false,changeDuringTrip=false,logouts=0;
+  let failNextMembership=false,changeDuringTrip=false,logouts=0,completionPosts=0,hideCompletion=false,firstBody;
   const bridge=async (input,init={})=>{
     const url=new URL(String(input));
     if(url.origin!==config.origin || url.username || url.password || url.hash) throw Error('Unexpected native fixture location');
@@ -20,13 +20,20 @@ export async function verifyNativeIdentity({apiOrigin,anonKey,accountA,accountB,
     const allowed=new Set(['/auth/v1/user','/rest/v1/memberships','/rest/v1/organizations','/rest/v1/trips','/rest/v1/vehicles']);
     const login=url.pathname==='/auth/v1/token'&&url.search==='?grant_type=password'&&method==='POST';
     const logout=url.pathname==='/auth/v1/logout'&&url.search==='?scope=local'&&method==='POST';
+    const completion=enableCompletion&&url.pathname==='/rest/v1/rpc/record_trip_completion'&&!url.search&&method==='POST';
     if(login) {
       if(auth!==null) throw Error('Password request must not send prior bearer');
       const body=JSON.parse(init.body);
       if(![accountA,accountB,accountC].some(a=>a.email===body.email&&a.password===body.password)) throw Error('Unexpected test identity');
     } else {
-      if(!(logout||(allowed.has(url.pathname)&&method==='GET')) || !auth?.startsWith('Bearer ') ||
+      if(!(logout||completion||(allowed.has(url.pathname)&&method==='GET')) || !auth?.startsWith('Bearer ') ||
          !accessTokens.has(auth.slice(7))) throw Error('Unexpected native fixture request or unauthorized user bearer');
+    }
+    if(completion){
+      completionPosts++;
+      if(firstBody===undefined)firstBody=JSON.parse(init.body);
+      else assert.deepEqual(JSON.parse(init.body),firstBody);
+      assert.equal(firstBody.p_organization_id,alpha.id);assert.equal(firstBody.p_trip_id,tripIds.tf);
     }
     headers.set('apikey',anonKey);
     // Maps only our inert, validated production-shaped origin to the disposable API;
@@ -43,12 +50,14 @@ export async function verifyNativeIdentity({apiOrigin,anonKey,accountA,accountB,
       accessTokens.add(value.access_token);
     }
     if(logout&&response.ok)logouts++;
+    if(completion&&hideCompletion){hideCompletion=false;assert.equal(response.status,200);assert.equal(await response.json(),'recorded');return Response.json({}, {status:503});}
+    if(completion&&completionPosts===2){assert.equal(response.status,200);assert.equal(await response.clone().json(),'already_recorded');}
     // Re-wrap to avoid leaking the test-only local URL into the production-shaped client.
     return new Response(response.body,{status:response.status,headers:response.headers});
   };
   const states=[];
   const provider=createNativeProvider(config,bridge);
-  const session=createNativeSession(provider,s=>states.push(s));
+  const session=createNativeSession(provider,s=>states.push(s),Date.now,enableCompletion);
   const last=()=>states.at(-1);
   let checkpoint='native-cold-start';
   try {
@@ -104,6 +113,24 @@ export async function verifyNativeIdentity({apiOrigin,anonKey,accountA,accountB,
     assert.ok(last().trips.rows.every(row=>row.vehicleName==='Fixture Alpha Van'));
     session.suspend();assert.equal(last().trips,undefined);
     await session.resume();assert.deepEqual(last().trips.rows.map(row=>row.id).sort(),[tripIds.ta,tripIds.tf].sort());
+    if(enableCompletion){
+      checkpoint='native-complete-denied';
+      const fields={actualStart:'2026-12-19 23:55',actualEnd:'2026-12-20 00:10',distance:'120',fuel:'12',cost:'2160'};
+      await session.complete(tripIds.tc,fields);assert.equal(completionPosts,0);
+      checkpoint='native-complete-uncertain';
+      hideCompletion=true;await session.complete(tripIds.tf,fields);
+      assert.equal(completionPosts,1);assert.equal(last().retryCompletion,true);assert.equal(last().trips,undefined);
+      await session.complete(tripIds.tf,{...fields,fuel:'13'});assert.equal(completionPosts,1);
+      checkpoint='native-complete-replay';
+      await session.retryCompletion();assert.equal(completionPosts,2);assert.equal(last().retryCompletion,false);
+      assert.match(last().message,/Completion confirmed/);
+      checkpoint='native-complete-readback';
+      await session.refresh(alpha.id);
+      const recorded=last().trips.rows.find(row=>row.id===tripIds.tf);
+      assert.equal(recorded.actualMinutes,15);assert.equal(recorded.distanceKm,120);assert.equal(recorded.liters,12);assert.equal(recorded.costCents,216000);
+      await verifyPersisted();
+      await session.complete(tripIds.tf,fields);assert.equal(completionPosts,2);
+    }
     await session.signOut();assert.equal(logouts,3);assert.equal(last().trips,undefined);
     // No raw credentials or issued access tokens in UI state.
     checkpoint='native-state-boundary';

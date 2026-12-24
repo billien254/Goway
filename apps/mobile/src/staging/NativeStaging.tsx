@@ -2,14 +2,16 @@ import React, { useEffect, useState, useRef } from 'react';
 import { AppState, Pressable, ScrollView, StatusBar, StyleSheet, Text, TextInput, View } from 'react-native';
 import { formatMetric, formatNairobi, fuelMetrics } from '@goway/domain';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { NativeCompletionForm } from './NativeCompletionForm';
 import { createNativeProvider, createNativeSession, initialNativeState, type Config, type NativeState } from './identity';
 
-export function NativeStaging({config}:{config:Config}) {
+export function NativeStaging({config,completionEnabled=false}:{config:Config;completionEnabled?:boolean}) {
   const [state,setState]=useState<NativeState>(initialNativeState);
+  const [editing,setEditing]=useState<string|null>(null);
   const [email,setEmail]=useState(''),[password,setPassword]=useState('');
   const controller=useRef<ReturnType<typeof createNativeSession>|null>(null);
   useEffect(()=>{
-    const client=createNativeSession(createNativeProvider(config),setState);
+    const client=createNativeSession(createNativeProvider(config),next=>{setState(next);if(next.status!=='ready')setEditing(null);},Date.now,completionEnabled);
     controller.current=client;
     let wasActive=false;
     const lifecycle=(next:string|null|undefined)=>{
@@ -21,7 +23,7 @@ export function NativeStaging({config}:{config:Config}) {
     const sub=AppState.addEventListener('change',lifecycle);
     lifecycle(AppState.currentState);
     return ()=>{sub.remove();controller.current=null;client.dispose();};
-  },[config]);
+  },[config,completionEnabled]);
   useEffect(()=>{
     if(state.status!=='ready'||state.recheckBy===undefined) return;
     const timer=setTimeout(()=>controller.current?.stale(),Math.max(0,state.recheckBy-Date.now()));
@@ -34,7 +36,7 @@ export function NativeStaging({config}:{config:Config}) {
       <Text accessibilityRole="header" style={styles.brand}>◇ GoWay</Text>
       <Text style={styles.tag}>SYNTHETIC NATIVE STAGING</Text>
       <Text accessibilityRole="header" style={styles.heading}>Invitation-only workspace access</Text>
-      <Text style={styles.body}>Fictional accounts only. Session stays in memory; sign in again after closing the app. No tracking, payments, trip writes or account creation.</Text>
+      <Text style={styles.body}>Fictional accounts only. Session stays in memory; sign in again after closing the app. No tracking, payments or account creation. {completionEnabled?'Synthetic trip completion enabled.':'Trip records are read-only.'}</Text>
       {state.status==='signed-out' && <View style={styles.card}>
         <Text style={styles.body}>Synthetic email</Text>
         <TextInput accessibilityLabel="Synthetic email" style={styles.input} value={email} onChangeText={setEmail}
@@ -54,7 +56,7 @@ export function NativeStaging({config}:{config:Config}) {
         {state.selected && state.trips && <View style={styles.result}>
           <Text style={styles.ink}>{state.selected.name} · {state.selected.role}</Text>
           <Text accessibilityRole="header" style={styles.heading}>Fictional trip and fuel records</Text>
-          <Text style={styles.body}>{state.selected.role==='driver'?'Your assigned trips only.':'Organization-scoped trips only.'} Read-only, ordered by planned start. {state.trips.limited?'Showing 50 records; more exist.':'Up to 50 records displayed.'} Not a complete fleet report or live movement.</Text>
+          <Text style={styles.body}>{state.selected.role==='driver'?'Your assigned trips only.':'Organization-scoped trips only.'} {completionEnabled?'Open trips allow fictional completion.':'Read-only.'} Ordered by planned start. {state.trips.limited?'Showing 50 records; more exist.':'Up to 50 records displayed.'} Not a complete fleet report or live movement.</Text>
           {!state.trips.rows.length && <Text style={styles.body}>No matching authorized trips.</Text>}
           {state.trips.rows.map(trip=>{
             const cost=trip.costCents===null?null:trip.costCents/100;
@@ -67,12 +69,16 @@ export function NativeStaging({config}:{config:Config}) {
               <Text style={styles.body}>Distance: {formatMetric(trip.distanceKm,'km',2)}</Text>
               <Text style={styles.body}>Consumed fuel: {formatMetric(trip.liters,'L',3)} · Trip-attributed cost: {formatMetric(cost,'KSh',2)}</Text>
               <Text style={styles.body}>Fuel efficiency: {formatMetric(rates.litersPer100Km,'L/100 km')} · Cost per km: {formatMetric(rates.kesPerKm,'KSh/km',2)}</Text>
+              {completionEnabled&&trip.actualEnd===null&&(editing===trip.id?<NativeCompletionForm key={trip.id} trip={trip}
+                submit={fields=>void controller.current?.complete(trip.id,fields)} cancel={()=>setEditing(null)}/>:
+                <Pressable accessibilityRole="button" style={styles.secondary} onPress={()=>setEditing(trip.id)}><Text style={styles.ink}>Open completion form</Text></Pressable>)}
             </View>;
           })}
           <Text style={styles.body}>Missing amounts are unavailable, not zero. Consumed fuel is not a fuel purchase receipt.</Text>
         </View>}
       </View>}
       {state.canSignOut && <>
+        {state.retryCompletion&&<Pressable accessibilityRole="button" style={styles.primary} onPress={()=>void controller.current?.retryCompletion()}><Text style={styles.primaryText}>Retry same completion</Text></Pressable>}
         {['ready','no-workspaces','unavailable'].includes(state.status) && <Pressable accessibilityRole="button" style={styles.secondary} onPress={()=>void controller.current?.refresh()}>
           <Text style={styles.ink}>Refresh workspace access</Text></Pressable>}
         <Pressable accessibilityRole="button" style={styles.secondary} onPress={signOut}><Text style={styles.ink}>Sign out</Text></Pressable>

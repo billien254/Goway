@@ -1,5 +1,6 @@
 // Session-only synthetic native preview. No SDK persistence, cookies, refresh token,
 // direct writes, signup, recovery or production configuration. Never log raw responses.
+import { completionPayload, type CompletionFields, type CompletionPayload, type CompletionResult } from './completion.ts';
 import { matchVehicles, parseTripRows, TRIP_COLUMNS, TRIP_LIMIT, type TripSnapshot } from './trips.ts';
 type Environment = { enabled?: string; url?: string; key?: string };
 export type Config = Readonly<{ origin: string; key: string }>;
@@ -33,6 +34,7 @@ export type NativeProvider = {
   signIn(email: string, password: string): Promise<Session>;
   read(session: Session): Promise<readonly Workspace[]>;
   readTrips(session: Session, workspace: Workspace, expectedWorkspaces: readonly Workspace[]): Promise<TripSnapshot>;
+  completeTrip?(session:Session,workspace:Workspace,expectedWorkspaces:readonly Workspace[],tripId:string,payload:CompletionPayload,current:()=>boolean):Promise<CompletionResult>;
   signOut(session: Session): Promise<void>;
 };
 
@@ -45,7 +47,7 @@ export function createNativeProvider(config: Config, fetcher: typeof fetch = fet
   if (!verified || verified.origin !== config.origin) throw new Error('Invalid native staging configuration.');
   const {origin,key} = verified;
   async function request(path: string, method: 'GET' | 'POST', token?: string, body?: object,
-    login = false, empty = false): Promise<unknown> {
+    login = false, empty = false, rpc = false): Promise<unknown> {
     if (token && (token.length > 8192 || !jwt.test(token))) return fail('session');
     const controller = new AbortController();
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -62,8 +64,8 @@ export function createNativeProvider(config: Config, fetcher: typeof fetch = fet
         // separately a physical-device release gate; do not trust a redirect result.
         if (response.redirected || (response.url && response.url !== origin + path)) return fail('temporary');
         if (login && [400,401,403,422].includes(response.status)) return fail('rejected');
-        if (response.status === 401 || response.status === 403) return fail('session');
-        if (!response.ok) return fail('temporary');
+        if (!rpc && (response.status === 401 || response.status === 403)) return fail('session');
+        if (!rpc && !response.ok) return fail('temporary');
         if (empty) return null;
         const length=response.headers.get('content-length');
         if(length!==null&&(!/^\d+$/.test(length)||Number(length)>MAX_RESPONSE_LENGTH))return fail('temporary');
@@ -71,7 +73,8 @@ export function createNativeProvider(config: Config, fetcher: typeof fetch = fet
         // and validated row counts; this is not a streaming byte-limit promise.
         const raw=await response.text();
         if(raw.length>MAX_RESPONSE_LENGTH)return fail('temporary');
-        return JSON.parse(raw) as unknown;
+        const parsed=JSON.parse(raw) as unknown;
+        return rpc?{status:response.status,ok:response.ok,value:parsed}:parsed;
       })();
       const timeout = new Promise<never>((_, reject) => {
         timer = setTimeout(() => { controller.abort(); reject(new AccessError('temporary')); }, timeoutMs);
@@ -163,6 +166,33 @@ export function createNativeProvider(config: Config, fetcher: typeof fetch = fet
       if(now()>=session.expiresAt)return fail('session');
       return result;
     },
+    async completeTrip(session,workspace,expectedWorkspaces,tripId,payload,current) {
+      // The provider does not use cached UI role as authority. A user's switch,
+      // background or sign-out before POST must cancel the unfinished intent.
+      if(!id(workspace.id)||!id(tripId)||!role(workspace.role))return 'denied';
+      try {
+        await checkIdentity(session);
+        const before=await memberships(session);
+        const expected=expectedWorkspaces.map(row=>({id:row.id,role:row.role})).sort((a,b)=>a.id.localeCompare(b.id));
+        if(JSON.stringify(before)!==JSON.stringify(expected)||!before.some(row=>row.id===workspace.id&&row.role===workspace.role)||now()>=session.expiresAt)return 'denied';
+      } catch(error) { return error instanceof AccessError&&error.kind==='session'?'denied':'temporary'; }
+      if(!current())return 'abandoned';
+      try {
+        // Existing transaction locks membership and assigned trip and denies a
+        // mismatched retry. This is the only completion mutation endpoint.
+        const result=await request('/rest/v1/rpc/record_trip_completion','POST',session.accessToken,
+          {p_organization_id:workspace.id,p_trip_id:tripId,p_actual_start:payload.p_actual_start,p_actual_end:payload.p_actual_end,
+            p_distance_km:payload.p_distance_km,p_fuel_liters:payload.p_fuel_liters,p_fuel_cost_kes_cents:payload.p_fuel_cost_kes_cents},false,false,true);
+        if(!object(result))return 'uncertain';
+        if(result.ok===true&&(result.value==='recorded'||result.value==='already_recorded'))return 'saved';
+        if(object(result.value)){
+          if(result.status===403&&result.value.code==='42501')return 'denied';
+          if(result.status===409&&result.value.code==='23505')return 'conflict';
+          if(result.status===400&&result.value.code==='22023')return 'invalid';
+        }
+      } catch { /* POST may have committed before transport or parsing failed. */ }
+      return 'uncertain';
+    },
     async signOut(session) { await request('/auth/v1/logout?scope=local','POST',session.accessToken,undefined,false,true); },
   };
 }
@@ -175,6 +205,7 @@ export type NativeState = Readonly<{
   message: string;
   canSignOut: boolean;
   recheckBy?: number;
+  retryCompletion?: boolean;
 }>;
 export const initialNativeState: NativeState = {
   status:'signed-out',workspaces:[],message:'Sign in with an invited synthetic account.',canSignOut:false,
@@ -182,24 +213,28 @@ export const initialNativeState: NativeState = {
 /** Retains at most one access token in a lexical closure, never in React state.
  * Every new intent/lifecycle transition invalidates obsolete responses.
  */
-export function createNativeSession(provider: NativeProvider, publish: (state:NativeState)=>void, now=Date.now) {
+export function createNativeSession(provider: NativeProvider, publish: (state:NativeState)=>void, now=Date.now, allowCompletion=false) {
   let epoch=0, active=false, closed=false;
   let session: Session | null=null;
   let selectedId: string | undefined;
   let state: NativeState=initialNativeState;
-  const show = (status:NativeState['status'],message:string,workspaces:readonly Workspace[]=[],selected?:Workspace,trips?:TripSnapshot) => {
-    state={status,message,workspaces,selected,trips,canSignOut:session!==null || status==='signing-in',
+  type Pending=Readonly<{workspace:Workspace;expected:readonly Workspace[];tripId:string;payload:CompletionPayload;actor:string;uncertain:boolean}>;
+  let pending:Pending|null=null, reconcile=false;
+  const abandon=()=>{if(pending)reconcile=true;pending=null;};
+  const show = (status:NativeState['status'],message:string,workspaces:readonly Workspace[]=[],selected?:Workspace,trips?:TripSnapshot,retryCompletion=false) => {
+    state={status,message,workspaces,selected,trips,retryCompletion,canSignOut:session!==null || status==='signing-in',
       recheckBy:status==='ready'&&session?Math.min(session.expiresAt,now()+60_000):undefined};
     if(!closed) publish(state);
   };
   const current = (g:number)=>!closed && active && epoch===g;
-  const clear = () => { session=null; selectedId=undefined; };
+  const clear = () => { session=null; selectedId=undefined;pending=null;reconcile=false; };
   const expired = () => session!==null && now()>=session.expiresAt;
   function handle(error:unknown,g:number) {
     if (!current(g)) return;
     const kind=error instanceof AccessError ? error.kind : 'temporary';
     if (kind==='session' || expired()) {
-      clear(); show('signed-out','Session expired or access denied. Sign in again.'); return;
+      const warning=reconcile?' Review any unconfirmed completion after signing in.':'';
+      clear(); show('signed-out','Session expired or access denied. Sign in again.'+warning); return;
     }
     if (kind==='rejected') {
       clear(); show('signed-out','Sign-in not confirmed. Check your synthetic invitation credentials.'); return;
@@ -212,7 +247,8 @@ export function createNativeSession(provider: NativeProvider, publish: (state:Na
     const snapshot=session;
     if (!current(g)) return;
     if (!snapshot || expired()) {
-      clear(); show('signed-out','Sign in with an invited synthetic account.'); return;
+      const warning=reconcile?' Review any unconfirmed completion after signing in.':'';
+      clear(); show('signed-out','Sign in with an invited synthetic account.'+warning); return;
     }
     show('checking','Checking current account and workspace access…');
     try {
@@ -225,10 +261,51 @@ export function createNativeSession(provider: NativeProvider, publish: (state:Na
       if(!current(g)||session!==snapshot)return;
       if(expired()){clear();show('signed-out','Session expired. Sign in again.');return;}
       if (!rows.length) show('no-workspaces','No active workspace access.',[]);
-      else show('ready',requested&&!selection?'Requested workspace is no longer available.':'Current workspace access checked.',rows,selection,trips);
+      else {
+        const message=requested&&!selection?'Requested workspace is no longer available.':reconcile?'Current records checked. An earlier save may have committed; review the recorded trip before trying again.':'Current workspace access checked.';
+        show('ready',message,rows,selection,trips);
+        if(selection)reconcile=false;
+      }
     } catch(error) { handle(error,g); }
   }
+  async function attempt(snapshot:Session,entry:Pending,g:number) {
+    const complete=provider.completeTrip;
+    if(!complete)return;
+    show('checking','Checking access and recording fictional completion…');
+    let result:CompletionResult;
+    try {result=await complete(snapshot,entry.workspace,entry.expected,entry.tripId,entry.payload,()=>current(g)&&session===snapshot&&pending===entry);}
+    catch {result='uncertain';}
+    if(!current(g)||session!==snapshot||pending!==entry)return;
+    if(expired()){clear();show('signed-out','Session expired; a prior completion may have committed. Sign in and inspect the trip.');return;}
+    if(result==='uncertain'||result==='temporary'){
+      // Preserve precisely the same immutable request even when access cannot
+      // be rechecked during a retry. No new timestamps or values are accepted.
+      pending=Object.freeze({...entry,uncertain:entry.uncertain||result==='uncertain'});
+      show('unavailable',pending.uncertain?'Save not confirmed. Retry the same frozen completion or refresh to inspect the record.':'Access check unavailable; no save attempted. Retry the same values or refresh.',[],undefined,undefined,true);
+      return;
+    }
+    pending=null;
+    if(result==='saved'){show('unavailable','Completion confirmed. Refresh workspace access to review the saved record.');return;}
+    if(entry.uncertain)reconcile=true;
+    const message=result==='conflict'?'Recorded values differ. Refresh to review the current record; this request did not overwrite it.':
+      result==='denied'?'Trip access denied. Refresh to check current access.':result==='invalid'?'Server rejected the completion values. Refresh to review the trip.':'Save cancelled before sending. Refresh workspace access.';
+    show('unavailable',message+(entry.uncertain?' An earlier save remains unconfirmed.':''));
+  }
   return {
+    async complete(tripId:string,fields:CompletionFields) {
+      if(!allowCompletion||!provider.completeTrip||!active||closed||!session||pending||state.status!=='ready'||!state.selected||!state.trips)return;
+      if(expired()||state.recheckBy===undefined||now()>=state.recheckBy){++epoch;if(expired()){clear();show('signed-out','Session expired. Sign in again.');}else show('unavailable','Workspace snapshot expired. Refresh to check current access.');return;}
+      const trip=state.trips.rows.find(row=>row.id===tripId);
+      const payload=trip?completionPayload(trip,fields,now()):null;
+      if(!payload){state={...state,message:'Review valid Nairobi times and measurements. Previously recorded fields cannot be changed.'};publish(state);return;}
+      const entry=Object.freeze({workspace:Object.freeze({...state.selected}),expected:Object.freeze(state.workspaces.map(row=>Object.freeze({...row}))),tripId,payload,actor:session.actor,uncertain:false});
+      pending=entry;await attempt(session,entry,++epoch);
+    },
+    async retryCompletion() {
+      if(!allowCompletion||!provider.completeTrip||!active||closed||!session||!pending||!state.retryCompletion)return;
+      if(expired()||pending.actor!==session.actor){clear();show('signed-out','Session expired; sign in and inspect the trip.');return;}
+      await attempt(session,pending,++epoch);
+    },
     async signIn(email:string,password:string) {
       if (!active || closed || session || state.status==='signing-in') return;
       if (!email.trim() || email.length>254 || !password || password.length>1024) {
@@ -246,11 +323,11 @@ export function createNativeSession(provider: NativeProvider, publish: (state:Na
     async refresh(requested?:string) {
       if (!active || closed || !session) return;
       if (requested!==undefined && !id(requested)) return;
-      await read(++epoch,requested??selectedId);
+      abandon();await read(++epoch,requested??selectedId);
     },
     suspend() {
       if (closed) return;
-      active=false; ++epoch;
+      active=false; ++epoch; abandon();
       show(session?'paused':'signed-out',session?'Workspace access hidden while inactive.':'Sign in with an invited synthetic account.');
     },
     async resume() {
@@ -267,15 +344,15 @@ export function createNativeSession(provider: NativeProvider, publish: (state:Na
     },
     async signOut() {
       if (closed) return;
-      const prior=session,g=++epoch;
+      const prior=session,g=++epoch,warning=pending||reconcile?' Review any unconfirmed completion after signing in.':'';
       clear();
-      show('signed-out',prior?'Signed out on this device. Remote sign-out not yet confirmed.':'Signed out on this device.');
+      show('signed-out',prior?'Signed out on this device. Remote sign-out not yet confirmed.'+warning:'Signed out on this device.');
       if (!prior) return;
       try {
         await provider.signOut(prior);
-        if (current(g)) show('signed-out','Signed out on this device; server accepted the sign-out request.');
+        if (current(g)) show('signed-out','Signed out on this device; server accepted the sign-out request.'+warning);
       } catch {
-        if (current(g)) show('signed-out','Signed out on this device. Remote sign-out could not be confirmed.');
+        if (current(g)) show('signed-out','Signed out on this device. Remote sign-out could not be confirmed.'+warning);
       }
     },
     dispose() { closed=true; active=false; ++epoch; clear(); },

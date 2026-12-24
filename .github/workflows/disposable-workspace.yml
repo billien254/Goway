@@ -1,7 +1,7 @@
 name: Disposable workspace isolation
 on:
   push:
-    branches: [test/disposable-workspace-ci, build/secure-trip-completion, test/disposable-browser-trip, build/pilot-trial, build/staging-trial-ui, build/fleet-fuel-summary, build/native-staging-identity, build/native-trip-read]
+    branches: [test/disposable-workspace-ci, build/secure-trip-completion, test/disposable-browser-trip, build/pilot-trial, build/staging-trial-ui, build/fleet-fuel-summary, build/native-staging-identity, build/native-trip-read, build/native-trip-completion]
 
 permissions:
   contents: read
@@ -62,7 +62,8 @@ jobs:
       - name: Verify workspace access, trip completion and revocation
         shell: bash
         env:
-          GOWAY_NATIVE_IDENTITY_DISPOSABLE: ${{ (github.ref == 'refs/heads/build/native-staging-identity' || github.ref == 'refs/heads/build/native-trip-read') && '1' || '0' }}
+          GOWAY_NATIVE_IDENTITY_DISPOSABLE: ${{ (github.ref == 'refs/heads/build/native-staging-identity' || github.ref == 'refs/heads/build/native-trip-read' || github.ref == 'refs/heads/build/native-trip-completion') && '1' || '0' }}
+          GOWAY_NATIVE_COMPLETION_DISPOSABLE: ${{ github.ref == 'refs/heads/build/native-trip-completion' && '1' || '0' }}
           GOWAY_TRIAL_DISPOSABLE: ${{ (github.ref == 'refs/heads/build/pilot-trial' || github.ref == 'refs/heads/build/staging-trial-ui') && '1' || '0' }}
           GOWAY_TRIAL_BROWSER_DISPOSABLE: ${{ github.ref == 'refs/heads/build/staging-trial-ui' && '1' || '0' }}
           GOWAY_BROWSER_DISPOSABLE: ${{ (github.ref == 'refs/heads/test/disposable-browser-trip' || github.ref == 'refs/heads/build/fleet-fuel-summary') && '1' || '0' }}
@@ -79,6 +80,9 @@ jobs:
           fi
           if [ "$GOWAY_NATIVE_IDENTITY_DISPOSABLE" = 1 ]; then
             printf '%s\n' 'Actual disposable Auth/PostgREST native session controller, scoped read-only trips/vehicles, role changes, revocation and sign-out passed (Node transport, not native device).' >> "$GITHUB_STEP_SUMMARY"
+          fi
+          if [ "$GOWAY_NATIVE_COMPLETION_DISPOSABLE" = 1 ]; then
+            printf '%s\n' 'Native trip completion committed-response loss, exact replay and independent readback passed (Node transport, not native device).' >> "$GITHUB_STEP_SUMMARY"
           fi
           if [ "$GOWAY_BROWSER_DISPOSABLE" = 1 ]; then
             printf '%s\n' 'Real disposable browser driver, dispatcher, foreign tenant and revoked driver checks passed.' >> "$GITHUB_STEP_SUMMARY"
