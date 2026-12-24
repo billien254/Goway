@@ -1,7 +1,7 @@
 name: Disposable workspace isolation
 on:
   push:
-    branches: [test/disposable-workspace-ci, build/secure-trip-completion, test/disposable-browser-trip, build/pilot-trial, build/staging-trial-ui]
+    branches: [test/disposable-workspace-ci, build/secure-trip-completion, test/disposable-browser-trip, build/pilot-trial, build/staging-trial-ui, build/fleet-fuel-summary]
 
 permissions:
   contents: read
@@ -24,10 +24,10 @@ jobs:
           node-version: '24'
           package-manager-cache: false
       - name: Install app dependencies
-        if: github.ref == 'refs/heads/test/disposable-browser-trip' || github.ref == 'refs/heads/build/staging-trial-ui'
+        if: github.ref == 'refs/heads/test/disposable-browser-trip' || github.ref == 'refs/heads/build/staging-trial-ui' || github.ref == 'refs/heads/build/fleet-fuel-summary'
         run: npm ci --no-audit --no-fund
       - name: Verify application before disposable browser run
-        if: github.ref == 'refs/heads/test/disposable-browser-trip' || github.ref == 'refs/heads/build/staging-trial-ui'
+        if: github.ref == 'refs/heads/test/disposable-browser-trip' || github.ref == 'refs/heads/build/staging-trial-ui' || github.ref == 'refs/heads/build/fleet-fuel-summary'
         env:
           NEXT_TELEMETRY_DISABLED: '1'
         run: |
@@ -64,7 +64,7 @@ jobs:
         env:
           GOWAY_TRIAL_DISPOSABLE: ${{ (github.ref == 'refs/heads/build/pilot-trial' || github.ref == 'refs/heads/build/staging-trial-ui') && '1' || '0' }}
           GOWAY_TRIAL_BROWSER_DISPOSABLE: ${{ github.ref == 'refs/heads/build/staging-trial-ui' && '1' || '0' }}
-          GOWAY_BROWSER_DISPOSABLE: ${{ github.ref == 'refs/heads/test/disposable-browser-trip' && '1' || '0' }}
+          GOWAY_BROWSER_DISPOSABLE: ${{ (github.ref == 'refs/heads/test/disposable-browser-trip' || github.ref == 'refs/heads/build/fleet-fuel-summary') && '1' || '0' }}
         run: |
           set -o pipefail
           supabase status -o json 2>/dev/null |

@@ -12,7 +12,7 @@ GoWay is a Kenya-first mobility and fleet-management application in development,
 | --- | --- | --- |
 | Personal | Driving and walking route examples, road reports and mode selection | Live routing, validated coverage and permission-controlled location |
 | Business | Sample work-trip ledger and duration summaries | Authorized trip recording, expenses and organization reporting |
-| Commercial | Sample fleet movement status, last-seen dates, fuel metrics and trip timing | Live fleet telemetry, driver/vehicle assignments and operational reporting |
+| Commercial | Sample fleet movement status, last-seen dates, fuel metrics, matched-distance fuel/cost coverage and trip timing | Live fleet telemetry, driver/vehicle assignments and operational reporting |
 
 The web and mobile clients share a TypeScript domain model. The invitation-only web staging sign-in and organization authorization foundations are separate from the default fixture experience. A separately enabled synthetic staging web trip form supports completion of an already assigned trip; the default fixtures and mobile preview remain read-only. No hosted staging, public signup or real customer data.
 

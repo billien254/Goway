@@ -1,7 +1,7 @@
 name: Android pilot emulator smoke test
 on:
   push:
-    branches: [test/android-pilot-smoke, test/integrated-native-pilot]
+    branches: [test/android-pilot-smoke, test/integrated-native-pilot, build/fleet-fuel-summary]
 
 permissions:
   contents: read

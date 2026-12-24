@@ -67,3 +67,19 @@ appId: dev.goway.pilot
     element: 'Efficiency: Unavailable'
     direction: DOWN
 - assertVisible: 'Cost per kilometer: Unavailable'
+
+- scrollUntilVisible:
+    element: 'Sample fuel and cost coverage'
+    direction: DOWN
+- scrollUntilVisible:
+    element: '(?s)Fuel coverage: 1/3 rows.*'
+    direction: DOWN
+- scrollUntilVisible:
+    element: 'Matched fuel efficiency: 10\.0 L/100 km'
+    direction: DOWN
+- scrollUntilVisible:
+    element: '(?s)Cost coverage: 1/3 rows.*'
+    direction: DOWN
+- scrollUntilVisible:
+    element: 'Matched fuel cost per km: 18\.00 KSh/km'
+    direction: DOWN

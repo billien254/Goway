@@ -31,3 +31,6 @@ footer{padding:1.6rem 0;color:var(--muted)}
 .stage-form input{width:100%;min-height:44px;background:#0b191c;border:1px solid #4e6e70;border-radius:.55rem;color:inherit;font:inherit;padding:.45rem}
 .stage-form .primary{margin:0}
 .stage-form button:disabled,.stage-shell button:disabled{opacity:.65;cursor:wait}
+
+.fleet-summary{grid-column:1/-1}.summary-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}.summary-grid section{border:1px solid var(--border);border-radius:.65rem;padding:1rem;min-width:0}.summary-grid dl div{flex-wrap:wrap}
+@media(max-width:770px){.summary-grid{grid-template-columns:1fr}}

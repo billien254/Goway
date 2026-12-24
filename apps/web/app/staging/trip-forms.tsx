@@ -35,9 +35,9 @@ function CompletionForm({ trip, organizationId }: { trip: Trip; organizationId: 
     <label>Actual start (Nairobi time, EAT)<input type="datetime-local" required {...input('actualStart')} /></label>
     <label>Actual end (Nairobi time, EAT)<input type="datetime-local" required {...input('actualEnd')} /></label>
     <label>Distance (km, up to 2 decimals)<input inputMode="decimal" maxLength={12} {...input('distance')} /></label>
-    <label>Fuel (L, up to 3 decimals)<input inputMode="decimal" maxLength={12} {...input('fuel')} /></label>
-    <label>Fuel cost (KSh, up to 2 decimals)<input inputMode="decimal" maxLength={12} {...input('cost')} /></label>
-    <p>Leave unknown measurements blank. Enter zero only when measured as zero. Previously recorded fields are locked. This sample completion cannot be edited after saving.</p>
+    <label>Fuel consumed (L, up to 3 decimals)<input inputMode="decimal" maxLength={12} {...input('fuel')} /></label>
+    <label>Trip-attributed fuel cost (KSh, up to 2 decimals)<input inputMode="decimal" maxLength={12} {...input('cost')} /></label>
+    <p>Record consumption and cost attributable to this trip only. A refill receipt alone does not establish either amount; leave unknown measurements blank. Enter zero only when measured as zero. Previously recorded fields are locked. This sample completion cannot be edited after saving.</p>
     <button className="primary" disabled={pending || terminal}>{pending ? 'Saving…' : state.status === 'uncertain' ? 'Retry same completion' : state.status === 'temporary' ? 'Retry access and save' : 'Record completion'}</button>
     {state.message && <p role="status">{state.message}</p>}
   </form>;
@@ -68,7 +68,7 @@ export function TripForms({ organizationId }: { organizationId: string }) {
         {trip.actual_end ? <>
           <p>Actual: {display(trip.actual_start)} to {display(trip.actual_end)}</p>
           <p>Duration: {trip.actual_start ? (Date.parse(trip.actual_end) - Date.parse(trip.actual_start)) / 60000 + ' min' : 'Unavailable'}</p>
-          <p>Distance: {number(trip.distance_km)} km · Fuel: {number(trip.fuel_liters)} L · Cost: {trip.fuel_cost_kes_cents === null ? 'Unavailable' : 'KSh ' + (trip.fuel_cost_kes_cents / 100).toFixed(2)}</p>
+          <p>Distance: {number(trip.distance_km)} km · Consumed: {number(trip.fuel_liters)} L · Trip-attributed cost: {trip.fuel_cost_kes_cents === null ? 'Unavailable' : 'KSh ' + (trip.fuel_cost_kes_cents / 100).toFixed(2)}</p>
         </> : <CompletionForm key={generation + ':' + trip.id} trip={trip} organizationId={organizationId} />}
       </section>}
     </>}

@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import { Pressable, ScrollView, StatusBar, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
-import { elapsedMinutes, findRoute, fleet, fleetStatus, formatMetric, formatNairobi, fuelMetrics, modes, places, roadReport, type Place, type TravelMode } from '@goway/domain';
+import { elapsedMinutes, findRoute, fleet, fleetStatus, fleetFuelSummary, formatFuelCoverage, formatMetric, formatNairobi, fuelMetrics, modes, places, roadReport, type Place, type TravelMode } from '@goway/domain';
 
+const summary = fleetFuelSummary(fleet);
 const experiences = ['Personal', 'Business', 'Commercial'] as const;
 const theme = { bg: '#091518', panel: '#112226', border: '#305154', ink: '#F1F6F4', sub: '#BCD4D1', mint: '#9EF0D2', dark: '#09231C' };
 function Pill<T extends string>({value, selected, onPress}: {value:T; selected:boolean; onPress:(value:T)=>void}) {
@@ -54,12 +55,30 @@ function Content() {
           </Pressable>)}
         </View>
         {vehicle && fuel && <View style={styles.card}><Text accessibilityRole="header" style={styles.heading}>{vehicle.id} · Trip detail</Text>
-          <Text style={styles.body}>Fuel: {formatMetric(vehicle.liters,'L')} · Total: {formatMetric(vehicle.costKes,'KSh',0)}</Text>
+          <Text style={styles.body}>Consumed: {formatMetric(vehicle.liters,'L')} · Trip-attributed cost: {formatMetric(vehicle.costKes,'KSh',0)}</Text>
           <Text style={styles.body}>Efficiency: {formatMetric(fuel.litersPer100Km,'L/100 km')}</Text>
           <Text style={styles.body}>Cost per kilometer: {formatMetric(fuel.kesPerKm,'KSh/km',2)}</Text>
           <Text style={styles.body}>Planned: {formatMetric(elapsedMinutes(vehicle.plannedStart,vehicle.plannedEnd),'min',0)}</Text>
           <Text style={styles.body}>Actual: {formatMetric(elapsedMinutes(vehicle.actualStart,vehicle.actualEnd),'min',0)}</Text>
         </View>}
+        <View style={styles.card}>
+          <Text accessibilityRole="header" style={styles.heading}>Sample fuel and cost coverage</Text>
+          <Text style={styles.body}>Fictional snapshot of {summary.rowCount} rows, including an open trip. Not a completed-trip or fleet-wide report.</Text>
+          <Text style={styles.body}>Known distance: {formatMetric(summary.knownDistanceKm,'km',2)} ({summary.knownDistanceRows}/{summary.rowCount} rows).</Text>
+          <View style={styles.detail}>
+            <Text accessibilityRole="header" style={styles.titleSmall}>Measured consumption</Text>
+            <Text style={styles.body}>Fuel coverage: {formatFuelCoverage(summary.fuel,summary)}</Text>
+            <Text style={styles.body}>Matched consumption: {formatMetric(summary.fuel.amount,'L')}</Text>
+            <Text style={styles.body}>Matched fuel efficiency: {formatMetric(summary.fuel.rate,'L/100 km')}</Text>
+          </View>
+          <View style={styles.detail}>
+            <Text accessibilityRole="header" style={styles.titleSmall}>Trip-attributed cost</Text>
+            <Text style={styles.body}>Cost coverage: {formatFuelCoverage(summary.cost,summary)}</Text>
+            <Text style={styles.body}>Matched cost: {formatMetric(summary.cost.amount,'KSh',2)}</Text>
+            <Text style={styles.body}>Matched fuel cost per km: {formatMetric(summary.cost.rate,'KSh/km',2)}</Text>
+          </View>
+          <Text style={styles.body}>Only matching measurements and usable distance count toward each rate. Unknown and zero-distance records do not dilute rates. Fuel purchased is not necessarily fuel consumed.</Text>
+        </View>
       </>}
     </ScrollView></SafeAreaView>;
 }

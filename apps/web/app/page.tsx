@@ -1,8 +1,9 @@
 'use client';
 
 import { useState } from 'react';
-import { DEMO_NOW, elapsedMinutes, findRoute, fleet, fleetStatus, formatMetric, formatNairobi, fuelMetrics, modes, places, roadReport, type Place, type TravelMode } from '@goway/domain';
+import { DEMO_NOW, elapsedMinutes, findRoute, fleet, fleetStatus, fleetFuelSummary, formatFuelCoverage, formatMetric, formatNairobi, fuelMetrics, modes, places, roadReport, type Place, type TravelMode } from '@goway/domain';
 
+const summary = fleetFuelSummary(fleet);
 const views = ['Personal', 'Business', 'Commercial'] as const;
 
 export default function Home() {
@@ -69,16 +70,30 @@ export default function Home() {
             <span className="badge">{fleetStatus(row)}</span>
           </button>)}</div>
         </article>
-        <article className="card" aria-live="polite">
-          <div className="label">VEHICLE / DETAIL</div><h2>{vehicle?.id ?? 'Vehicle'}</h2>
+        <article className="card" aria-live="polite" aria-labelledby="vehicle-detail-heading">
+          <div className="label">VEHICLE / DETAIL</div><h2 id="vehicle-detail-heading">{vehicle?.id ?? 'Vehicle'}</h2>
           {vehicle && fuel && <dl>
             <div><dt>Fuel consumed</dt><dd>{formatMetric(vehicle.liters,'L')}</dd></div>
-            <div><dt>Total fuel cost</dt><dd>{formatMetric(vehicle.costKes,'KSh',0)}</dd></div>
+            <div><dt>Trip-attributed fuel cost</dt><dd>{formatMetric(vehicle.costKes,'KSh',0)}</dd></div>
             <div><dt>Fuel efficiency</dt><dd>{formatMetric(fuel.litersPer100Km,'L/100 km')}</dd></div>
             <div><dt>Fuel cost per km</dt><dd>{formatMetric(fuel.kesPerKm,'KSh/km',2)}</dd></div>
             <div><dt>Planned trip</dt><dd>{formatMetric(elapsedMinutes(vehicle.plannedStart,vehicle.plannedEnd),'min',0)}</dd></div>
             <div><dt>Actual trip</dt><dd>{formatMetric(elapsedMinutes(vehicle.actualStart,vehicle.actualEnd),'min',0)}</dd></div>
           </dl>}
+        </article>
+        <article className="card fleet-summary" aria-labelledby="fuel-summary-heading">
+          <div className="label">COMMERCIAL / SAMPLE COVERAGE</div><h2 id="fuel-summary-heading">Sample fuel and cost coverage</h2>
+          <p>Fictional snapshot of {summary.rowCount} rows, including an open trip. Not a completed-trip or fleet-wide report.</p>
+          <p>Known distance: {formatMetric(summary.knownDistanceKm, 'km', 2)} ({summary.knownDistanceRows}/{summary.rowCount} rows).</p>
+          <div className="summary-grid">
+            <section aria-label="Consumption"><h3>Measured consumption</h3><p>{formatFuelCoverage(summary.fuel, summary)}</p>
+              <dl><div><dt>Matched consumption</dt><dd>{formatMetric(summary.fuel.amount, 'L')}</dd></div><div><dt>Matched fuel efficiency</dt><dd>{formatMetric(summary.fuel.rate, 'L/100 km')}</dd></div></dl>
+            </section>
+            <section aria-label="Attributed cost"><h3>Trip-attributed cost</h3><p>{formatFuelCoverage(summary.cost, summary)}</p>
+              <dl><div><dt>Matched cost</dt><dd>{formatMetric(summary.cost.amount, 'KSh', 2)}</dd></div><div><dt>Matched fuel cost per km</dt><dd>{formatMetric(summary.cost.rate, 'KSh/km', 2)}</dd></div></dl>
+            </section>
+          </div>
+          <p>Only matching measurements and usable distance count toward each rate. Unknown and zero-distance records do not dilute rates. Fuel purchased is not necessarily fuel consumed.</p>
         </article>
       </section>}
       <footer>GoWay · Internal pilot preview</footer>

@@ -60,6 +60,51 @@ export function fuelMetrics(distanceKm: number | null, liters: number | null, co
     kesPerKm: usableDistance && metric(costKes, 100_000_000) ? costKes / distanceKm : null,
   };
 }
+type FuelRow = Pick<FleetRow, 'distanceKm' | 'liters' | 'costKes'>;
+type MatchedMeasurements = { rows: number; distanceKm: number; amount: number | null };
+/** Ratios use only distances matched to the corresponding measured trip amount.
+ *  This is a snapshot of supplied rows, not a dated or complete fleet ledger.
+ *  Liters must represent consumption, not fuel purchased; cost must be trip-attributed.
+ */
+export function fleetFuelSummary(rows: readonly FuelRow[]) {
+  let knownDistanceKm = 0;
+  let knownDistanceRows = 0;
+  const fuel: MatchedMeasurements = { rows: 0, distanceKm: 0, amount: null };
+  const cost: MatchedMeasurements = { rows: 0, distanceKm: 0, amount: null };
+  function include(target: MatchedMeasurements, distanceKm: number, amount: number) {
+    target.rows++;
+    target.distanceKm += distanceKm;
+    target.amount = (target.amount ?? 0) + amount;
+  }
+  for (const row of rows) {
+    if (!metric(row.distanceKm, 1_000_000)) continue;
+    knownDistanceRows++;
+    knownDistanceKm += row.distanceKm;
+    if (row.distanceKm < 0.01) continue;
+    if (metric(row.liters, 100_000)) include(fuel, row.distanceKm, row.liters);
+    if (metric(row.costKes, 100_000_000)) include(cost, row.distanceKm, row.costKes);
+  }
+  function coverage(group: MatchedMeasurements, factor: number) {
+    return {
+      ...group,
+      rate: group.amount === null ? null : group.amount / group.distanceKm * factor,
+      knownDistancePercent: knownDistanceKm > 0 ? group.distanceKm / knownDistanceKm * 100 : null,
+    };
+  }
+  return {
+    rowCount: rows.length,
+    knownDistanceRows,
+    knownDistanceKm: knownDistanceRows ? knownDistanceKm : null,
+    fuel: coverage(fuel, 100),
+    cost: coverage(cost, 1),
+  };
+}
+
+export function formatFuelCoverage(group: ReturnType<typeof fleetFuelSummary>['fuel'], summary: ReturnType<typeof fleetFuelSummary>) {
+  const percent = group.knownDistancePercent === null ? 'distance share unavailable' : group.knownDistancePercent.toFixed(1) + '% of known distance';
+  return `${group.rows}/${summary.rowCount} rows · ${formatMetric(group.distanceKm, 'km', 2)} matched · ${percent}`;
+}
+
 export function elapsedMinutes(start: number | null, end: number | null) {
   if (start === null || end === null || !Number.isSafeInteger(start) || !Number.isSafeInteger(end) ||
       start < 0 || end < start) return null;
