@@ -79,6 +79,9 @@ def main():
     ).strip() != "1":
         raise SystemExit("Use only the disposable Android emulator.")
     locate(r"SIMULATED PILOT", attempts=10)
+    tap(r"^Getting started$", direction="down")
+    locate(r"Getting started with GoWay", direction="down")
+    tap(r"^Close guide$", direction="up")
     tap(r"^Show sample route$", direction="down")
     locate(r"7\.4 km · 22 min", direction="down")
     tap(r"^Walking$", direction="up")
@@ -106,7 +109,7 @@ def main():
     locate(r"Matched fuel efficiency: 10\.0 L/100 km", direction="down")
     locate(r"Cost coverage: 1/3 rows", direction="down")
     locate(r"Matched fuel cost per km: 18\.00 KSh/km", direction="down")
-    print("Passed: simulated banner, Personal mode reset, Business timing and overnight dates, Commercial matched fuel/cost coverage and dated offline vehicle.")
+    print("Passed: simulated banner, Getting started guide, Personal mode reset, Business timing and overnight dates, Commercial matched fuel/cost coverage and dated offline vehicle.")
 
 
 if __name__ == "__main__":

@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Pressable, ScrollView, StatusBar, StyleSheet, Text, View } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { AccessibilityInfo, Animated, Pressable, ScrollView, StatusBar, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { elapsedMinutes, findRoute, fleet, fleetStatus, fleetFuelSummary, formatFuelCoverage, formatMetric, formatNairobi, fuelMetrics, modes, places, roadReport, type Place, type TravelMode } from '@goway/domain';
 
@@ -24,7 +24,24 @@ function Choices<T extends string>({label, values, value, onChange}: {label:stri
     {values.map(item=><Pill key={item} value={item} selected={item===value} onPress={onChange}/>)}</View></View>;
 }
 function Content() {
+  const [guideOpen,setGuideOpen] = useState(false);
   const [experience,setExperience] = useState<typeof experiences[number]>('Personal');
+  const [reduceMotion,setReduceMotion]=useState(true);
+  const motion=useRef(new Animated.Value(1)).current;
+  useEffect(()=>{
+    let active=true;
+    void AccessibilityInfo.isReduceMotionEnabled().then(value=>{if(active)setReduceMotion(value)},()=>{});
+    const sub=AccessibilityInfo.addEventListener('reduceMotionChanged',setReduceMotion);
+    return ()=>{active=false;sub.remove()};
+  },[]);
+  useEffect(()=>{
+    motion.stopAnimation();
+    if(reduceMotion){motion.setValue(1);return}
+    motion.setValue(0);
+    const animation=Animated.timing(motion,{toValue:1,duration:180,useNativeDriver:true});
+    animation.start();
+    return ()=>animation.stop();
+  },[experience,reduceMotion,motion]);
   const [origin,setOrigin] = useState<Place>('Westlands');
   const [destination,setDestination] = useState<Place>('Upper Hill');
   const [mode,setMode] = useState<TravelMode>('Driving');
@@ -35,9 +52,24 @@ function Content() {
   return <SafeAreaView style={styles.safe}><StatusBar barStyle="light-content"/>
     <ScrollView contentContainerStyle={styles.screen}>
       <View style={styles.top}><Text style={styles.brand}>◇ GoWay</Text><Text style={styles.tag}>SIMULATED PILOT</Text></View>
-      <Text accessibilityRole="header" style={styles.title}>Find your way.{"\n"}Move smarter.</Text>
-      <Text style={styles.warning}>Nairobi sample data only. No live GPS, road conditions or navigation.</Text>
+      <View style={styles.hero}><Text style={styles.tag}>KENYA PILOT / NAIROBI</Text>
+        <Text accessibilityRole="header" style={styles.title}>Find your way.{"\n"}Move smarter.</Text>
+        <Text style={styles.body}>Plan journeys, review trips and manage fleet fuel in one place.</Text>
+        <Text style={styles.warning}>Nairobi sample data only. No live GPS, road conditions or navigation.</Text>
+        <Pressable accessibilityRole="button" accessibilityState={{expanded:guideOpen}} onPress={()=>setGuideOpen(v=>!v)} style={styles.guideButton}><Text style={styles.guideLink}>{guideOpen?'Close guide':'Getting started'}</Text></Pressable>
+      </View>
+      {guideOpen && <View style={styles.card}>
+        <Text accessibilityRole="header" style={styles.heading}>Getting started with GoWay</Text>
+        <Text style={styles.body}>Explore fictional sample journeys. Nothing here starts live navigation, GPS tracking or actual fleet updates.</Text>
+        {([
+          ['Personal','Choose starting point, destination and travel mode, then Show sample route. Read warnings as unverified and choose another supported sample if unavailable.'],
+          ['Business','Compare planned and actual times, Nairobi dates and distance. The default view is read-only sample data.'],
+          ['Commercial','Select a vehicle to see last-seen status, trip timing and fuel. Offline means stale, not necessarily stopped. Unavailable means not measured.']
+        ] as const).map(([name,description],i)=><View key={name} style={styles.guideStep}><Text style={styles.tag}>0{i+1} / {name.toUpperCase()}</Text><Text style={styles.body}>{description}</Text><Pressable accessibilityRole="button" onPress={()=>{setExperience(name);setGuideOpen(false)}} style={styles.guideButton}><Text style={styles.guideLink}>Explore {name}</Text></Pressable></View>)}
+        <Text style={styles.body}>Default native sample works offline and does not sign you in, collect location or transfer money. Any separate staging build must be authorized.</Text>
+      </View>}
       <Choices label="GoWay experience" values={experiences} value={experience} onChange={setExperience}/>
+      <Animated.View style={[styles.flow,{opacity:motion.interpolate({inputRange:[0,1],outputRange:[.9,1]}),transform:[{translateY:motion.interpolate({inputRange:[0,1],outputRange:[5,0]})}]}]}>
       {experience==='Personal' && <>
         <View style={styles.card}>
           <Text accessibilityRole="header" style={styles.heading}>Plan a sample route</Text>
@@ -89,6 +121,7 @@ function Content() {
           <Text style={styles.body}>Only matching measurements and usable distance count toward each rate. Unknown and zero-distance records do not dilute rates. Fuel purchased is not necessarily fuel consumed.</Text>
         </View>
       </>}
+      </Animated.View>
     </ScrollView></SafeAreaView>;
 }
 
@@ -98,13 +131,16 @@ const styles = StyleSheet.create({
   safe:{flex:1,backgroundColor:theme.bg},screen:{padding:16,paddingBottom:36,gap:14},
   top:{flexDirection:'row',justifyContent:'space-between',alignItems:'center',flexWrap:'wrap',gap:8},
   brand:{fontSize:23,fontWeight:'800',color:theme.ink},tag:{color:theme.mint,fontSize:12,fontWeight:'700',letterSpacing:1},
+  flow:{gap:14},
+  hero:{gap:11,padding:17,borderRadius:22,borderWidth:1,borderColor:'#477A6D',backgroundColor:'#173B35'},
   title:{fontSize:38,lineHeight:42,fontWeight:'800',color:theme.ink,letterSpacing:-1.8},
+  guideButton:{minHeight:44,justifyContent:'center',alignItems:'center',borderRadius:12,borderWidth:1,borderColor:'#569883',padding:10},guideLink:{fontSize:15,fontWeight:'700',color:theme.mint},guideStep:{gap:8,borderTopWidth:1,borderTopColor:theme.border,paddingTop:10},
   warning:{borderLeftWidth:3,borderLeftColor:theme.mint,padding:10,backgroundColor:theme.panel,color:theme.ink,fontSize:15},
   body:{color:theme.sub,fontSize:15,lineHeight:22},row:{flexDirection:'row',flexWrap:'wrap',gap:7},group:{gap:5},
-  pill:{borderColor:theme.border,borderWidth:1,borderRadius:8,paddingHorizontal:10,minHeight:44,justifyContent:'center'},
+  pill:{borderColor:theme.border,borderWidth:1,borderRadius:12,paddingHorizontal:12,minHeight:44,justifyContent:'center'},
   pillText:{color:theme.ink,fontSize:15},selected:{backgroundColor:theme.mint,borderColor:theme.mint},
   selectedText:{color:theme.dark,fontSize:15,fontWeight:'700'},primary:{backgroundColor:theme.mint,minHeight:44,padding:10,borderRadius:8,justifyContent:'center',alignItems:'center'},
-  card:{gap:11,backgroundColor:theme.panel,borderColor:theme.border,borderWidth:1,padding:14,borderRadius:14},
+  card:{gap:11,backgroundColor:theme.panel,borderColor:theme.border,borderWidth:1,padding:14,borderRadius:20},
   heading:{fontWeight:'800',color:theme.ink,fontSize:23},titleSmall:{fontSize:16,color:theme.ink,fontWeight:'700'},
   detail:{borderTopWidth:1,borderTopColor:theme.border,paddingVertical:7},
   vehicle:{borderWidth:1,borderColor:theme.border,borderRadius:8,padding:9,minHeight:44},vehicleSelected:{borderWidth:2,borderColor:theme.mint,padding:8},

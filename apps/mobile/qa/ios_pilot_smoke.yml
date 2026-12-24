@@ -6,6 +6,17 @@ appId: dev.goway.pilot
     visible: 'SIMULATED PILOT'
     timeout: 20000
 - scrollUntilVisible:
+    element: 'Getting started'
+    direction: DOWN
+- tapOn: 'Getting started'
+- scrollUntilVisible:
+    element: 'Getting started with GoWay'
+    direction: DOWN
+- scrollUntilVisible:
+    element: 'Close guide'
+    direction: UP
+- tapOn: 'Close guide'
+- scrollUntilVisible:
     element: 'Show sample route'
     direction: DOWN
 - tapOn: 'Show sample route'

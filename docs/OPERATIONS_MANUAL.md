@@ -1,6 +1,6 @@
-# GoWay fleet operations and administrator manual — pilot edition 0.8
+# GoWay fleet operations and administrator manual — pilot edition 0.9
 
-Fixture review: 23 December 2026 (`94e70a6`); updated 24 December for the separately enabled staging web trip and trial workflows, sample fleet fuel coverage, opt-in native identity, read-only synthetic trip records and separately enabled completion, and web installation metadata. **This is an internal pilot runbook, not a production operating procedure.** The first sections explain the current interface; later sections identify procedures to implement and verify before commercial operation. Use synthetic users, vehicles, trips and fuel records only.
+Fixture review: 23 December 2026 (`94e70a6`); updated 24 December for the separately enabled staging web trip and trial workflows, sample fleet fuel coverage, opt-in native identity, read-only synthetic trip records and separately enabled completion, web installation metadata, and in-app Getting started and staging/workspace help. **This is an internal pilot runbook, not a production operating procedure.** The first sections explain the current interface; later sections identify procedures to implement and verify before commercial operation. Use synthetic users, vehicles, trips and fuel records only.
 
 ## 1. Roles and boundaries
 
@@ -19,7 +19,7 @@ Source: [read-foundation migration](../supabase/migrations/202612200001_fleet_re
 
 ## 2. Demonstration walkthrough for a fleet operator
 
-Use an internal, approved preview. Check that the sample-data notice is visible.
+Use an internal, approved preview. Check that the sample-data notice is visible. Open **Getting started** to walk a new user through all three example experiences. Where authorized synthetic staging is enabled, use its contextual sign-in and workspace walkthrough before data entry; the guide only describes actions enabled in that build. The default sample is not a login, production fleet or payment tool.
 
 1. Select Business → Business trip ledger. Review planned start/end, actual start/end, elapsed minutes and distance. The GW-309 overnight record gives 15 minutes (19 Dec 23:55 through 20 Dec 00:10 EAT). Actual duration is end minus start, not the planned time or daily total. Missing actual end is unavailable.
 2. Select Commercial → Vehicle movement, then GW-101. Review fuel consumed, fuel cost, efficiency, cost per km and trip duration.
