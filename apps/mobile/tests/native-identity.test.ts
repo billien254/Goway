@@ -85,7 +85,7 @@ test('unexpected redirect response or malformed token never yields workspace',as
 test('native lifecycle: no network at cold start; sign-in, workspace select, background immediate clear, revalidate revoked, sign out and switch account',async()=>{
   let reads=0, revocation=false,now=0;const states:NativeState[]=[];
   const provider:NativeProvider={signIn:async(email)=>email.startsWith('a')?sessionA:sessionB,
-    read:async(s)=>{reads++;return s.actor===actorA?(revocation?[]:[alpha]):[beta];},signOut:async()=>{}};
+    read:async(s)=>{reads++;return s.actor===actorA?(revocation?[]:[alpha]):[beta];},readTrips:async()=>({rows:[],limited:false}),signOut:async()=>{}};
   const c=createNativeSession(provider,s=>states.push(s),()=>now);
   await c.resume();assert.equal(reads,0);assert.equal(states.at(-1)?.status,'signed-out');
   await c.signIn('a@example.test','secret');assert.deepEqual(states.at(-1)?.workspaces,[alpha]);
@@ -103,7 +103,7 @@ test('native lifecycle: no network at cold start; sign-in, workspace select, bac
 test('late A read after suspend/sign-out/sign-in B cannot restore A; late remote logout result cannot overwrite B',async()=>{
   const pending=deferred<readonly Workspace[]>(),logout=deferred<void>();const states:NativeState[]=[];
   const provider:NativeProvider={signIn:async(email)=>email.startsWith('a')?sessionA:sessionB,
-    read:async(s)=>s.actor===actorA?pending.promise:[beta],signOut:()=>logout.promise};
+    read:async(s)=>s.actor===actorA?pending.promise:[beta],readTrips:async()=>({rows:[],limited:false}),signOut:()=>logout.promise};
   const c=createNativeSession(provider,s=>states.push(s),()=>0);await c.resume();
   const a=c.signIn('a@example.test','pw');await Promise.resolve();assert.equal(states.at(-1)?.status,'checking');
   c.suspend();assert.deepEqual(states.at(-1)?.workspaces,[]);
@@ -115,7 +115,7 @@ test('late A read after suspend/sign-out/sign-in B cannot restore A; late remote
 test('temporary read failure hides previous role and sign-out clears immediately even if remote fails; stale snapshot requires fresh access',async()=>{
   let bad=false;const states:NativeState[]=[];
   const p:NativeProvider={signIn:async()=>sessionA,read:async()=>{if(bad)throw Error('network');return [alpha];},
-    signOut:async()=>{throw Error('network')}};
+    readTrips:async()=>({rows:[],limited:false}),signOut:async()=>{throw Error('network')}};
   const c=createNativeSession(p,s=>states.push(s),()=>0);await c.resume();await c.signIn('a@example.test','pw');
   c.stale();assert.equal(states.at(-1)?.status,'unavailable');assert.deepEqual(states.at(-1)?.workspaces,[]);
   await c.refresh();assert.deepEqual(states.at(-1)?.workspaces,[alpha]);bad=true;
