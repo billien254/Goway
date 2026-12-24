@@ -1,7 +1,7 @@
 name: iOS pilot simulator smoke test
 on:
   push:
-    branches: [test/ios-pilot-smoke, test/integrated-native-pilot, build/fleet-fuel-summary]
+    branches: [test/ios-pilot-smoke, test/integrated-native-pilot, build/fleet-fuel-summary, build/native-staging-identity]
 
 permissions:
   contents: read
@@ -19,6 +19,7 @@ jobs:
     env:
       CI: '1'
       EXPO_NO_TELEMETRY: '1'
+      EXPO_PUBLIC_GOWAY_NATIVE_STAGING: '0'
       COCOAPODS_DISABLE_STATS: 'true'
       MAESTRO_CLI_NO_ANALYTICS: '1'
     steps:

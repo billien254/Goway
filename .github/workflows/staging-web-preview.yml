@@ -1,7 +1,7 @@
 name: Staging web preview
 on:
   push:
-    branches: [build/staging-trip-ui, build/routing-benchmark, build/pilot-trial, build/staging-trial-ui, build/fleet-fuel-summary]
+    branches: [build/staging-trip-ui, build/routing-benchmark, build/pilot-trial, build/staging-trial-ui, build/fleet-fuel-summary, build/native-staging-identity]
 
 permissions:
   contents: read
@@ -42,5 +42,13 @@ jobs:
         env:
           GOWAY_TEST_TRIAL_DISABLED: '1'
         run: npm run test:e2e -w @goway/web -- -c playwright.staging.config.ts -g 'trial flag off'
+      - name: Compile separate native staging bundles (no service access)
+        if: github.ref == 'refs/heads/build/native-staging-identity'
+        env:
+          EXPO_NO_TELEMETRY: '1'
+          EXPO_PUBLIC_GOWAY_NATIVE_STAGING: '1'
+          EXPO_PUBLIC_GOWAY_SUPABASE_URL: 'https://nativefixture.supabase.co'
+          EXPO_PUBLIC_GOWAY_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_fixture_native_only_000000'
+        run: npm run build:mobile
       - name: Record scope
         run: printf '%s\n' 'Synthetic browser adapter and default demo tests passed. No hosted staging, live data or real Auth browser integration verified.' >> "$GITHUB_STEP_SUMMARY"

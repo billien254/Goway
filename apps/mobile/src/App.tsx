@@ -3,6 +3,15 @@ import { Pressable, ScrollView, StatusBar, StyleSheet, Text, View } from 'react-
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { elapsedMinutes, findRoute, fleet, fleetStatus, fleetFuelSummary, formatFuelCoverage, formatMetric, formatNairobi, fuelMetrics, modes, places, roadReport, type Place, type TravelMode } from '@goway/domain';
 
+import { nativeStagingConfig } from './staging/identity';
+import { NativeStaging } from './staging/NativeStaging';
+
+// Separate opt-in app build; default fixture remains offline and unauthenticated.
+const nativeStaging = nativeStagingConfig({
+  enabled:process.env.EXPO_PUBLIC_GOWAY_NATIVE_STAGING,
+  url:process.env.EXPO_PUBLIC_GOWAY_SUPABASE_URL,
+  key:process.env.EXPO_PUBLIC_GOWAY_SUPABASE_PUBLISHABLE_KEY,
+});
 const summary = fleetFuelSummary(fleet);
 const experiences = ['Personal', 'Business', 'Commercial'] as const;
 const theme = { bg: '#091518', panel: '#112226', border: '#305154', ink: '#F1F6F4', sub: '#BCD4D1', mint: '#9EF0D2', dark: '#09231C' };
@@ -83,7 +92,7 @@ function Content() {
     </ScrollView></SafeAreaView>;
 }
 
-export default function App() { return <SafeAreaProvider><Content/></SafeAreaProvider>; }
+export default function App() { return <SafeAreaProvider>{nativeStaging?<NativeStaging config={nativeStaging}/>:<Content/>}</SafeAreaProvider>; }
 
 const styles = StyleSheet.create({
   safe:{flex:1,backgroundColor:theme.bg},screen:{padding:16,paddingBottom:36,gap:14},
