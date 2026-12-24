@@ -7,6 +7,7 @@ test('sign in, load choices, reject revoked access and sign out using a syntheti
   await expect(page).toHaveURL(/\/staging$/);
   expect(landing?.headers()['cache-control']).toContain('no-store');
   expect(landing?.headers()['x-frame-options']).toBe('DENY');
+  await expect(page.locator('link[rel="manifest"]')).toHaveCount(0);
   await page.getByLabel('Staging email').fill('pilot@example.test');
   await page.getByLabel('Password').fill('wrong-fixture-password');
   await page.getByRole('button', { name: 'Sign in' }).click();
@@ -18,6 +19,8 @@ test('sign in, load choices, reject revoked access and sign out using a syntheti
   await page.getByLabel('Password').fill('fixture-only-password');
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL(/\/staging\/workspace$/);
+  await expect(page.locator('link[rel="manifest"]')).toHaveCount(0);
+  expect(await page.evaluate(async () => ({workers:(await navigator.serviceWorker.getRegistrations()).length, cacheNames:await caches.keys()}))).toEqual({workers:0,cacheNames:[]});
   const session = (await context.cookies()).filter(cookie => cookie.name.startsWith('__Host-goway-stage-session'));
   expect(session.length).toBeGreaterThan(0);
   expect(session.every(cookie => cookie.httpOnly && cookie.secure && cookie.sameSite === 'Lax')).toBe(true);

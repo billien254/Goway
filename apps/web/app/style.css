@@ -34,3 +34,8 @@ footer{padding:1.6rem 0;color:var(--muted)}
 
 .fleet-summary{grid-column:1/-1}.summary-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}.summary-grid section{border:1px solid var(--border);border-radius:.65rem;padding:1rem;min-width:0}.summary-grid dl div{flex-wrap:wrap}
 @media(max-width:770px){.summary-grid{grid-template-columns:1fr}}
+
+.connection-notice{color:var(--muted);font-size:.88rem;max-width:42rem;margin-top:.75rem}
+.install-help{margin-top:.7rem;max-width:42rem;color:var(--muted);font-size:.9rem}
+.install-help summary{cursor:pointer;color:var(--accent);font-weight:650;min-height:44px;padding:.55rem 0}
+.install-help p{margin:.25rem 0 .75rem}

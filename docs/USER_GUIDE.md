@@ -1,10 +1,11 @@
-# GoWay user guide — pilot edition 0.5
+# GoWay user guide — pilot edition 0.6
 
-Fixture review: 23 December 2026 (`94e70a6`); updated 24 December for the separately enabled staging web trip and trial workflows sample fleet fuel coverage and opt-in native identity. This guide describes **the internal demonstration, not a released commercial app**. The same three experiences appear on web and in the Expo mobile preview. Use fictional records only. The engineering [Nairobi routing benchmark](ROUTING_BENCHMARK.md) is separate from the visible sample routes; live route planning and GPS navigation are not enabled. There are no live routes, GPS positions, road-condition updates, user accounts in the fixture screens, payments or real subscriptions.
+Fixture review: 23 December 2026 (`94e70a6`); updated 24 December for the separately enabled staging web trip and trial workflows, sample fleet fuel coverage, opt-in native identity and web installation metadata. This guide describes **the internal demonstration, not a released commercial app**. The same three experiences appear on web and in the Expo mobile preview. Use fictional records only. The engineering [Nairobi routing benchmark](ROUTING_BENCHMARK.md) is separate from the visible sample routes; live route planning and GPS navigation are not enabled. There are no live routes, GPS positions, road-condition updates, user accounts in the fixture screens, payments or real subscriptions.
 
 ## 1. Open the preview
 
 - Web: open the internal preview address provided by your tester/administrator. Developers can run the local app using the [setup instructions](../README.md).
+- Web installation: when an approved HTTPS address is provided, use **Install this web pilot** for the browser-specific instructions, then open its home-screen icon. The web pilot still needs a connection to open or refresh. An already open fictional sample may remain usable; no cached offline navigation. See [web installation](WEB_PILOT_INSTALL.md). Actual phone installation has not yet been verified.
 - Mobile: use an approved internal test build, if your administrator has one available. No public app-store download is available from this checkpoint. See the [private distribution precautions](RELEASE_READINESS.md#before-sharing-an-installable-cloud-preview).
 - Look for **Simulated pilot** and the sample-data warning before starting. No location permission or real payment is needed to explore the fixture screens.
 - Select **Personal**, **Business** or **Commercial**. Switching changes the sample screen, not an authenticated workspace or subscription. On mobile, scroll to see the full screen.
