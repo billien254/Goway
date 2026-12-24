@@ -100,7 +100,7 @@ export default function Pilot() {
           <p>Snapshot {formatNairobi(DEMO_NOW)} · simulated</p>
           <div className="vehicles">{fleet.map(row => <button type="button" key={row.id} aria-pressed={row.id === selected} onClick={() => setSelected(row.id)}>
             <span><strong>{row.id} · {row.label}</strong><br/>{row.area} · Last seen {formatNairobi(row.lastSeen)}</span>
-            <span className="badge">{fleetStatus(row)}</span>
+            <span className="badge vehicle-status" data-state={fleetStatus(row)}>{fleetStatus(row)}</span>
           </button>)}</div>
         </article>
         <article className="card" aria-live="polite" aria-labelledby="vehicle-detail-heading">

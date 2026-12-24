@@ -21,7 +21,7 @@ export function NativeCompletionForm({trip,submit,cancel}:{trip:NativeTrip;submi
       <TextInput accessibilityLabel={field.label} editable={!field.locked} style={[styles.input,field.locked&&styles.locked]} value={values[field.key]}
         onChangeText={value=>{if(!field.locked)setValues(old=>({...old,[field.key]:value}));}} maxLength={field.time?16:12}
         autoCorrect={false} autoCapitalize="none" keyboardType={field.time?'default':'decimal-pad'} placeholder={field.time?'2026-12-20 09:15':'Leave blank if unknown'}
-        placeholderTextColor="#96B4AE"/>
+        placeholderTextColor="#a0b9d3"/>
     </View>)}
     <Text style={styles.body}>Previously recorded values are locked. Leave unknown amounts blank; zero means measured zero. Confirm once: a completed trip cannot be overwritten.</Text>
     <Pressable accessibilityRole="button" style={styles.primary} onPress={()=>submit(values)}><Text style={styles.primaryText}>Record completion</Text></Pressable>
@@ -30,9 +30,9 @@ export function NativeCompletionForm({trip,submit,cancel}:{trip:NativeTrip;submi
 }
 
 const styles=StyleSheet.create({
-  panel:{borderTopWidth:1,borderTopColor:'#305154',paddingTop:10,gap:10},field:{gap:4},
-  heading:{fontSize:18,fontWeight:'700',color:'#F1F6F4'},body:{fontSize:15,lineHeight:22,color:'#BCD4D1'},
-  input:{minHeight:48,padding:10,borderWidth:1,borderColor:'#4e6e70',borderRadius:8,color:'#F1F6F4',fontSize:16,backgroundColor:'#0b191c'},
-  locked:{opacity:.75},primary:{minHeight:48,justifyContent:'center',alignItems:'center',backgroundColor:'#9EF0D2',borderRadius:8,padding:10},
-  primaryText:{fontSize:16,fontWeight:'700',color:'#09231C'},secondary:{minHeight:48,padding:10,borderWidth:1,borderColor:'#305154',borderRadius:8},
+  panel:{borderTopWidth:1,borderTopColor:'#345478',paddingTop:10,gap:10},field:{gap:4},
+  heading:{fontSize:18,fontWeight:'700',color:'#f1f6ff'},body:{fontSize:15,lineHeight:22,color:'#bed3ed'},
+  input:{minHeight:48,padding:10,borderWidth:1,borderColor:'#55799e',borderRadius:8,color:'#f1f6ff',fontSize:16,backgroundColor:'#0b1b30'},
+  locked:{opacity:.75},primary:{minHeight:48,justifyContent:'center',alignItems:'center',backgroundColor:'#83bdff',borderRadius:8,padding:10},
+  primaryText:{fontSize:16,fontWeight:'700',color:'#071c36'},secondary:{minHeight:48,padding:10,borderWidth:1,borderColor:'#345478',borderRadius:8},
 });

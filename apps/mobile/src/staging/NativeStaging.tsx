@@ -96,12 +96,12 @@ export function NativeStaging({config,completionEnabled=false}:{config:Config;co
 }
 
 const styles=StyleSheet.create({
-  safe:{flex:1,backgroundColor:'#091518'},screen:{padding:16,paddingBottom:36,gap:14},
-  brand:{fontSize:23,fontWeight:'800',color:'#F1F6F4'},tag:{color:'#9EF0D2',fontSize:12,fontWeight:'700',letterSpacing:1},
-  heading:{fontSize:24,fontWeight:'800',color:'#F1F6F4'},body:{fontSize:15,lineHeight:22,color:'#BCD4D1'},ink:{fontSize:16,fontWeight:'600',color:'#F1F6F4'},
-  card:{gap:10,backgroundColor:'#112226',borderColor:'#305154',borderWidth:1,borderRadius:14,padding:14},
-  input:{minHeight:48,borderWidth:1,borderColor:'#4e6e70',borderRadius:8,padding:10,color:'#F1F6F4',fontSize:16,backgroundColor:'#0b191c'},
-  primary:{minHeight:48,backgroundColor:'#9EF0D2',borderRadius:8,justifyContent:'center',alignItems:'center',padding:10},
-  primaryText:{color:'#09231C',fontWeight:'700',fontSize:16},secondary:{minHeight:48,padding:12,borderWidth:1,borderColor:'#305154',borderRadius:8,gap:4},
-  result:{borderTopWidth:1,borderTopColor:'#305154',paddingTop:10,gap:8},trip:{borderWidth:1,borderColor:'#305154',borderRadius:8,padding:10,gap:4},
+  safe:{flex:1,backgroundColor:'#081325'},screen:{padding:16,paddingBottom:36,gap:14},
+  brand:{fontSize:23,fontWeight:'800',color:'#f1f6ff'},tag:{color:'#83bdff',fontSize:12,fontWeight:'700',letterSpacing:1},
+  heading:{fontSize:24,fontWeight:'800',color:'#f1f6ff'},body:{fontSize:15,lineHeight:22,color:'#bed3ed'},ink:{fontSize:16,fontWeight:'600',color:'#f1f6ff'},
+  card:{gap:10,backgroundColor:'#13243b',borderColor:'#345478',borderWidth:1,borderRadius:14,padding:14},
+  input:{minHeight:48,borderWidth:1,borderColor:'#55799e',borderRadius:8,padding:10,color:'#f1f6ff',fontSize:16,backgroundColor:'#0b1b30'},
+  primary:{minHeight:48,backgroundColor:'#83bdff',borderRadius:8,justifyContent:'center',alignItems:'center',padding:10},
+  primaryText:{color:'#071c36',fontWeight:'700',fontSize:16},secondary:{minHeight:48,padding:12,borderWidth:1,borderColor:'#345478',borderRadius:8,gap:4},
+  result:{borderTopWidth:1,borderTopColor:'#345478',paddingTop:10,gap:8},trip:{borderWidth:1,borderColor:'#345478',borderRadius:8,padding:10,gap:4},
 });

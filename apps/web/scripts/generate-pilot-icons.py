@@ -14,11 +14,11 @@ for filename, size in (
     # All meaningful artwork stays within the central 40% radius, so masks
     # may crop the solid full-bleed background without losing the mark.
     scale = 4 * size
-    image = Image.new("RGB", (scale, scale), "#091518")
+    image = Image.new("RGB", (scale, scale), "#081325")
     draw = ImageDraw.Draw(image)
     def polygon(points, color):
         draw.polygon([(round(x * scale), round(y * scale)) for x, y in points], fill=color)
-    polygon(((.5,.16),(.84,.5),(.5,.84),(.16,.5)), "#9ef0d2")
-    polygon(((.5,.23),(.77,.5),(.5,.77),(.23,.5)), "#091518")
-    polygon(((.65,.35),(.56,.58),(.44,.56),(.35,.65),(.44,.42)), "#9ef0d2")
+    polygon(((.5,.16),(.84,.5),(.5,.84),(.16,.5)), "#83bdff")
+    polygon(((.5,.23),(.77,.5),(.5,.77),(.23,.5)), "#081325")
+    polygon(((.65,.35),(.56,.58),(.44,.56),(.35,.65),(.44,.42)), "#83bdff")
     image.resize((size, size), Image.Resampling.LANCZOS).save(OUTPUT / filename, optimize=True)

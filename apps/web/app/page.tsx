@@ -9,7 +9,7 @@ export const metadata: Metadata = {
   },
   appleWebApp: { capable: true, title: 'GoWay Pilot', statusBarStyle: 'black' },
 };
-export const viewport: Viewport = { themeColor: '#091518' };
+export const viewport: Viewport = { themeColor: '#081325' };
 
 export default function Home() {
   return <Pilot />;
