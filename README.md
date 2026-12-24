@@ -14,7 +14,7 @@ GoWay is a Kenya-first mobility and fleet-management application in development,
 | Business | Sample work-trip ledger and duration summaries | Authorized trip recording, expenses and organization reporting |
 | Commercial | Sample fleet movement status, last-seen dates, fuel metrics, matched-distance fuel/cost coverage and trip timing | Live fleet telemetry, driver/vehicle assignments and operational reporting |
 
-The web and mobile clients share a TypeScript domain model. The invitation-only web staging sign-in and organization authorization foundations are separate from the default fixture experience. A separately enabled synthetic staging web trip form supports completion of an already assigned trip; the default fixtures and mobile preview remain read-only. No hosted staging, public signup or real customer data.
+The web and mobile clients share a TypeScript domain model. The invitation-only web staging sign-in and organization authorization foundations are separate from the default fixture experience. A separately enabled synthetic staging web trip form supports completion of an already assigned trip; the default fixtures and mobile preview remain read-only. An [opt-in native synthetic identity preview](docs/NATIVE_STAGING_IDENTITY.md) lists authorized workspace names/roles with a memory-only session, separate from the default fixture and with no trip writes. No hosted staging, public signup or real customer data.
 
 ## Getting started
 
@@ -78,7 +78,7 @@ These are development checks, not physical-device certification, a signed distri
 
 ## Release roadmap
 
-1. Complete and verify tenant-scoped trip/fuel recording and staging authentication.
+1. Complete and verify tenant-scoped trip/fuel recording, hosted staging authentication, and enabled native identity on actual devices.
 2. Build on the [local Nairobi routing benchmark](docs/ROUTING_BENCHMARK.md) (car, pedestrian and beta motorcycle); validate real access/coverage, attribution and data handling before enabling a live provider.
 3. The [synthetic calendar-month trial foundation](docs/PILOT_TRIAL.md) records an exact server expiry without payment or renewal. A separately enabled synthetic staging web UI displays the scoped grant and permits an explicit no-charge start. Commercial eligibility, hosted testing and compliant payment options (including M-Pesa, PayPal and verification of the requested Global Pays provider) remain gated.
 4. Finish physical-device QA, privacy and account deletion checks, signed builds and store submission preparation.

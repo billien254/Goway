@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { resolveWorkspace, workspaceConfig } from '../../apps/web/server/workspace.ts';
+import { verifyNativeIdentity } from './native-identity.local.mjs';
 
 // Test-only entry point: do not add local addresses or service keys to workspaceConfig.
 function loopback(raw, protocol) {
@@ -359,6 +360,20 @@ try {
       assert.deepEqual(await expectTrial(await trialRead(browserAdmin,'personal'),'active'),personal);
     }
   }
+  if(process.env.GOWAY_NATIVE_IDENTITY_DISPOSABLE==='1') {
+    stage='native-identity';
+    await verifyNativeIdentity({
+      apiOrigin:cfg.api.origin,anonKey:cfg.anon,
+      accountA:{email:one.email,password:one.password},accountB:{email:two.email,password:two.password},
+      alpha:{id:orgs[0],name:'Synthetic Alpha',role:'dispatcher'},
+      beta:{id:orgs[1],name:'Synthetic Beta',role:'driver'},
+      revokeA:()=>query(`update public.memberships set active=false where organization_id=${sqlId(orgs[0])} and user_id=${sqlId(one.id)};`),
+      changeRoleB:role=>{
+        if(!['dispatcher','driver'].includes(role)) throw Error('Invalid test role');
+        query(`update public.memberships set role='${role}' where organization_id=${sqlId(orgs[1])} and user_id=${sqlId(two.id)};`);
+      },
+    });
+  }
   stage = "revocation";
   query(`update public.memberships set active=false where organization_id=${sqlId(orgs[0])} and user_id=${sqlId(one.id)};`);
   assert.equal((await workspace(one,orgs[0])).status,403);
@@ -388,3 +403,5 @@ if (process.env.GOWAY_BROWSER_DISPOSABLE === '1') console.log('Disposable Auth/P
 if (process.env.GOWAY_TRIAL_DISPOSABLE === '1') console.log('Disposable Auth/PostgREST trial grant integration passed.');
 
 if (process.env.GOWAY_TRIAL_BROWSER_DISPOSABLE === '1') console.log('Disposable Auth/PostgREST browser trial integration passed.');
+
+if (process.env.GOWAY_NATIVE_IDENTITY_DISPOSABLE === '1') console.log('Disposable Auth/PostgREST native session controller integration passed.');

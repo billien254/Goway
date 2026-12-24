@@ -9,6 +9,8 @@ try {
   if (browser) env.GOWAY_BROWSER_DISPOSABLE = '1';
   const trial = process.env.GOWAY_TRIAL_DISPOSABLE === '1';
   if (trial) env.GOWAY_TRIAL_DISPOSABLE = '1';
+  const nativeIdentity=process.env.GOWAY_NATIVE_IDENTITY_DISPOSABLE==='1';
+  if(nativeIdentity) env.GOWAY_NATIVE_IDENTITY_DISPOSABLE='1';
   const trialBrowser=process.env.GOWAY_TRIAL_BROWSER_DISPOSABLE==='1';
   if (trialBrowser) { if(!trial) throw Error('Trial browser requires trial fixtures'); env.GOWAY_TRIAL_BROWSER_DISPOSABLE='1'; }
   for (const [key, value] of Object.entries({
@@ -21,18 +23,21 @@ try {
     env[key] = value;
   }
   const run = spawnSync(process.execPath, ['supabase/integration/workspace.local.mjs'],
-    { env, timeout: trialBrowser ? 420_000 : browser || trial ? 300_000 : 120_000, encoding: 'utf8' });
+    { env, timeout: trialBrowser ? 420_000 : browser || trial || nativeIdentity ? 300_000 : 120_000, encoding: 'utf8' });
   const expected = 'Disposable Supabase workspace and trip completion integration passed.' + (browser ? '\nDisposable Auth/PostgREST browser trip integration passed.' : '') +
     (trial ? '\nDisposable Auth/PostgREST trial grant integration passed.' : '') +
-    (trialBrowser ? '\nDisposable Auth/PostgREST browser trial integration passed.' : '');
+    (trialBrowser ? '\nDisposable Auth/PostgREST browser trial integration passed.' : '') +
+    (nativeIdentity ? '\nDisposable Auth/PostgREST native session controller integration passed.' : '');
   if (run.status !== 0 || run.stdout.trim() !== expected) {
     // Deliberately omit raw output from the public CI log. Run the harness manually
     // on a private local runner if more diagnostic detail is needed.
     // Only known phase labels, never assertions, raw output, credentials or tokens.
-    const phase = run.stderr?.match(/^Disposable fixture phase failed: (fixture-setup|workspace-access|rpc-access|rpc-validation|rpc-recording|rpc-concurrency|rpc-persistence|trial-setup|trial-access|trial-concurrency|trial-persistence|trial-revocation|trial-browser-setup|trial-browser-recording|trial-browser-revocation|browser-recording|browser-revocation|revocation|cleanup)$/m)?.[1];
+    const phase = run.stderr?.match(/^Disposable fixture phase failed: (fixture-setup|workspace-access|rpc-access|rpc-validation|rpc-recording|rpc-concurrency|rpc-persistence|trial-setup|trial-access|trial-concurrency|trial-persistence|trial-revocation|trial-browser-setup|trial-browser-recording|trial-browser-revocation|browser-recording|browser-revocation|native-identity|revocation|cleanup)$/m)?.[1];
     if (phase) console.error('Disposable fixture phase failed: ' + phase);
     const checkpoint=run.stderr?.match(/^Disposable browser checkpoint: (startup|driver-signin|driver-workspace|driver-input|driver-first-save|driver-replay|driver-reload|dispatcher-read|foreign-read|revoked-read|trial-admin-signin|trial-personal-ready|trial-personal-start|trial-personal-retry|trial-personal-refresh|trial-org-start|trial-org-switch|trial-driver-read|trial-foreign-read|trial-revoked-read)$/m)?.[1];
     if(checkpoint) console.error('Disposable browser checkpoint: '+checkpoint);
+    const nativeCheckpoint=run.stderr?.match(/^Disposable native checkpoint: (native-cold-start|native-signin-a|native-open-alpha|native-revocation|native-signout-a|native-signin-b|native-role-change|native-temporary|native-signout-b|native-state-boundary|native-cold-reopen)$/m)?.[1];
+    if(nativeCheckpoint) console.error('Disposable native checkpoint: '+nativeCheckpoint);
     throw new Error('Workspace harness failed');
   }
   console.log(expected);

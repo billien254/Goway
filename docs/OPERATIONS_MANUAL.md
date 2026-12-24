@@ -1,6 +1,6 @@
-# GoWay fleet operations and administrator manual — pilot edition 0.4
+# GoWay fleet operations and administrator manual — pilot edition 0.5
 
-Fixture review: 23 December 2026 (`94e70a6`); updated 24 December for the separately enabled staging web trip and trial workflows and sample fleet fuel coverage. **This is an internal pilot runbook, not a production operating procedure.** The first sections explain the current interface; later sections identify procedures to implement and verify before commercial operation. Use synthetic users, vehicles, trips and fuel records only.
+Fixture review: 23 December 2026 (`94e70a6`); updated 24 December for the separately enabled staging web trip and trial workflows sample fleet fuel coverage and opt-in native identity. **This is an internal pilot runbook, not a production operating procedure.** The first sections explain the current interface; later sections identify procedures to implement and verify before commercial operation. Use synthetic users, vehicles, trips and fuel records only.
 
 ## 1. Roles and boundaries
 
@@ -40,7 +40,7 @@ The Commercial **Sample fuel and cost coverage** card reports known distance (15
 
 For a future completion-day ledger, label the scope and period “Completed trips · Nairobi time.” Dec 20 EAT is [Dec 19 21:00 UTC, Dec 20 21:00 UTC); the 19 Dec 23:55 → 20 Dec 00:10 EAT trip counts once on Dec 20. Include the lower boundary and exclude the upper boundary, unfinished and unauthorized rows, independent of browser timezone. This is not shift-hours or receipt-day spending. Reject or explicitly disclose partial reads (the staging trip list caps at 50); a driver's role-limited list cannot represent a whole fleet. No report date filter or export exists now. Do not infer live fuel use, driver performance, or operational cost from these sample figures.
 
-## 3. Invitation-only staging web
+## 3. Invitation-only staging access
 
 **Not deployed or enabled for the public.** This procedure applies only if the owner approves and an administrator enables the exact staging configuration. See [staging identity](STAGING_IDENTITY.md) for developer setup and test commands.
 
@@ -57,6 +57,10 @@ Test-user steps:
 3. Under **Choose a workspace**, select **Load my workspaces**. Choose an assigned Workspace, then **Open workspace**. Confirm the organization and **Workspace role** match the expected test assignment. Unless the trip-recording preview is explicitly enabled, the page says fleet data is not enabled.
 4. If no active workspaces are listed, have the staging administrator verify the test assignment. Do not bypass permissions or reuse another user's identity. If access is denied on rechecking a workspace, stop.
 5. Select **Sign out** and verify protected access is denied. If the app reports it could not confirm remote session revocation, record that condition; sign-out from the browser is not proof that every previously issued session token was invalidated. Never copy a token to a support report.
+
+### Optional native staging identity (read-only synthetic build)
+
+The [separate build/configuration](NATIVE_STAGING_IDENTITY.md) is default-off, not hosted. Assigned test users sign in using fictional credentials, view only current workspace name/role, and press a workspace to recheck access. The controller keeps one short-lived access token in memory only; no remember-me or refresh token. Background hides prior access and foreground rechecks; stale data expires locally and refresh is required. Test revocation, cross-tenant selection, role changes, temporary failure, account switching and cold reopen with distinct synthetic accounts. Device sign-out clears locally even if the server request is unconfirmed. No native fleet/trip writes, trial activation, production location or payments.
 
 ### Optional fictional trip recording (web staging only)
 

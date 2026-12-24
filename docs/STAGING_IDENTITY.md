@@ -73,3 +73,8 @@ The bridge is preloaded only in the local test server; it accepts one exact iner
 ### Optional trial preview
 
 Separate server-only opt-in `GOWAY_STAGING_TRIAL=1` plus existing staging sign-in configuration. Leave unset on public/default demos, native apps and live environments. Use the reviewed third migration and synthetic preauthorized subject rows only in an isolated disposable local stack; no hosted trial project is approved. This is independent of the trip-completion flag. Run [trial walkthrough](PILOT_TRIAL.md#optional-staging-ui-synthetic-only); no charge, renewal, payment method, new account enrollment or action gating. The status/read and start actions use freshly checked identity and scoped membership; a prior UI check is not authority. See the [verification record](VERIFICATION.md).
+
+
+## Separate native staging identity
+
+The default mobile fixture stays offline. The [opt-in native identity preview](NATIVE_STAGING_IDENTITY.md) uses an independently authenticated short-lived access token in memory, current role/name reads through PostgREST and RLS, fresh checks on resume/selection, and local sign-out without stored credentials. No browser cookies or persistent session, fleet write, trial UI or hosted verification is implied.
