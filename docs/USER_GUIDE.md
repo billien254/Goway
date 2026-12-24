@@ -42,7 +42,7 @@ Moving and Idle describe recent sample motion. Offline means the sample reading 
 ## 5. Accounts, plans and privacy
 
 - The fixture preview is free to explore. There is no sign-up, renewal, upgrade, payment method, cancellation or trial clock in it.
-- One month of free trial access for eligible new users is planned for the commercial product. Pricing, eligibility, checkout, renewal terms and payment providers have not been finalized. No payment is collected in this preview.
+- One month of free trial access for eligible new users is planned for the commercial product. A separate [engineering-only foundation](PILOT_TRIAL.md) tests a server-issued calendar month, exact expiry (for example 31 January 09:00 EAT to 28 February 09:00 EAT in 2027), no payment or automatic conversion, and independent Personal and organization scope. It is not available in the preview screens; pricing, commercial eligibility and payments are not finalized. No payment is collected.
 - A separate invitation-only **web** staging sign-in can be enabled by an administrator for approved synthetic accounts only. It does not enable real fleet data. A separate optional synthetic trip completion form in web staging is described in the [operations manual](OPERATIONS_MANUAL.md#optional-fictional-trip-recording-web-staging-only). It is not available in the default fixture or mobile app.
 - Do not enter names, vehicle registrations, locations, payment data or company records into a demonstration. Use an approved test account only. Public sign-up, native sign-in, account deletion and privacy request workflows are not enabled yet.
 

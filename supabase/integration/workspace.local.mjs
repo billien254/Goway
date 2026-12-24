@@ -229,6 +229,86 @@ try {
     await expectRpc(await rpc(two,orgs[0],tf),403,'42501');
     assert.deepEqual(await (await tripRequest(two,orgs[0],tf)).json(),[]);
   }
+  if (process.env.GOWAY_TRIAL_DISPOSABLE === '1') {
+    stage = "trial-setup";
+    // Add independent synthetic admins only after earlier trip assertions.
+    const [firstAdmin,secondAdmin]=[await createFixtureUser(),await createFixtureUser()];
+    query(`begin;
+      insert into public.memberships values
+        (${sqlId(orgs[0])},${sqlId(firstAdmin.id)},'admin',true),
+        (${sqlId(orgs[0])},${sqlId(secondAdmin.id)},'admin',true),
+        (${sqlId(orgs[1])},${sqlId(secondAdmin.id)},'admin',true);
+      insert into private.pilot_trial_candidates(scope,personal_id,eligible) values
+        ('personal',${sqlId(firstAdmin.id)},true),('personal',${sqlId(secondAdmin.id)},false);
+      insert into private.pilot_trial_candidates(scope,organization_id,eligible) values
+        ('organization',${sqlId(orgs[0])},true);
+      insert into private.pilot_trial_candidates(scope,organization_id,eligible,started_at,expires_at) values
+        ('organization',${sqlId(orgs[1])},true,'2020-01-31T06:00Z','2020-02-29T06:00Z'); commit;`);
+    const trialRpc=(account,method,scope,org=null,override={})=>localFetch(new URL('/rest/v1/rpc/'+method,cfg.api),{
+      method:'POST',headers:{apikey:cfg.anon,authorization:'Bearer '+(account?.token??cfg.anon),'content-type':'application/json'},
+      body:JSON.stringify({p_scope:scope,p_organization_id:org,...override}),signal:AbortSignal.timeout(8000)
+    });
+    const trialRead=(a,s,o)=>trialRpc(a,'pilot_trial_status',s,o);
+    const trialStart=(a,s,o)=>trialRpc(a,'start_pilot_trial',s,o);
+    const expectTrial=async(response,want)=>{
+      assert.equal(response.status,200);
+      const result=await response.json();
+      assert.equal(result.status,want);
+      assert.equal(result.trial_active,want==='active');
+      assert.equal(result.auto_renews,false);
+      assert.equal(result.charges,false);
+      return result;
+    };
+    stage = "trial-access";
+    await expectRpc(await trialStart(null,'personal'),401,'42501');
+    await expectRpc(await trialStart(three,'organization',orgs[0]),403,'42501');
+    await expectRpc(await trialRead(two,'organization',orgs[0]),403,'42501');
+    await expectRpc(await trialStart(firstAdmin,'organization',orgs[1]),403,'42501');
+    await expectRpc(await trialStart(firstAdmin,'personal',orgs[0]),400,'22023');
+    await expectTrial(await trialRead(firstAdmin,'personal'),'ready');
+    await expectTrial(await trialStart(secondAdmin,'personal'),'ineligible');
+    await expectTrial(await trialStart(three,'personal'),'unknown');
+    await expectTrial(await trialRead(firstAdmin,'organization',orgs[0]),'ready');
+    const expired=await expectTrial(await trialStart(secondAdmin,'organization',orgs[1]),'expired');
+    assert.equal(new Date(expired.expires_at).toISOString(),'2020-02-29T06:00:00.000Z');
+    assert.deepEqual(await expectTrial(await trialStart(secondAdmin,'organization',orgs[1]),'expired'),expired);
+    stage = "trial-concurrency";
+    // Independent Auth/PostgREST requests contend on one eligibility row.
+    // Both get the same immutable dates, not a second grant or fresh month.
+    const personal=await Promise.all([trialStart(firstAdmin,'personal'),trialStart(firstAdmin,'personal')]);
+    const [p1,p2]=await Promise.all(personal.map(r=>expectTrial(r,'active')));
+    assert.deepEqual(p1,p2);
+    const org=await Promise.all([trialStart(firstAdmin,'organization',orgs[0]),trialStart(secondAdmin,'organization',orgs[0])]);
+    const [o1,o2]=await Promise.all(org.map(r=>expectTrial(r,'active')));
+    assert.deepEqual(o1,o2);
+    assert.equal(p1.scope,'personal');
+    assert.equal(o1.scope,'organization');
+    stage = "trial-persistence";
+    assert.deepEqual(await expectTrial(await trialRead(firstAdmin,'personal'),'active'),p1);
+    assert.deepEqual(await expectTrial(await trialRead(three,'organization',orgs[0]),'active'),o1);
+    assert.deepEqual(await expectTrial(await trialStart(firstAdmin,'personal'),'active'),p1);
+    // Independent database assertion: one row per subject, original month
+    // boundary recorded, and an expired grant did not delete any trip.
+    query(`do $$ begin
+      if (select count(*) from private.pilot_trial_candidates
+          where scope='personal' and personal_id=${sqlId(firstAdmin.id)}
+          and started_at is not null and expires_at=private.pilot_trial_expiry(started_at)) <> 1
+        or (select count(*) from private.pilot_trial_candidates
+          where scope='organization' and organization_id=${sqlId(orgs[0])}
+          and started_at is not null and expires_at=private.pilot_trial_expiry(started_at)) <> 1
+        or (select count(*) from public.trips where organization_id=${sqlId(orgs[1])} and id=${sqlId(tb)}) <> 1
+        or (select count(*) from private.pilot_trial_candidates
+          where scope='organization' and organization_id=${sqlId(orgs[1])}
+          and expires_at='2020-02-29T06:00Z') <> 1
+      then raise exception 'Synthetic trial persistence assertion failed'; end if;
+    end $$;`);
+    stage = "trial-revocation";
+    query(`update public.memberships set active=false where organization_id=${sqlId(orgs[0])} and user_id=${sqlId(firstAdmin.id)};`);
+    await expectRpc(await trialRead(firstAdmin,'organization',orgs[0]),403,'42501');
+    await expectRpc(await trialStart(firstAdmin,'organization',orgs[0]),403,'42501');
+    assert.deepEqual(await expectTrial(await trialRead(firstAdmin,'personal'),'active'),p1);
+    assert.deepEqual(await expectTrial(await trialRead(secondAdmin,'organization',orgs[0]),'active'),o1);
+  }
   stage = "revocation";
   query(`update public.memberships set active=false where organization_id=${sqlId(orgs[0])} and user_id=${sqlId(one.id)};`);
   assert.equal((await workspace(one,orgs[0])).status,403);
@@ -254,3 +334,5 @@ if (failure) {
 }
 console.log('Disposable Supabase workspace and trip completion integration passed.');
 if (process.env.GOWAY_BROWSER_DISPOSABLE === '1') console.log('Disposable Auth/PostgREST browser trip integration passed.');
+
+if (process.env.GOWAY_TRIAL_DISPOSABLE === '1') console.log('Disposable Auth/PostgREST trial grant integration passed.');
