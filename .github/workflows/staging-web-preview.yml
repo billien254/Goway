@@ -1,7 +1,7 @@
 name: Staging web preview
 on:
   push:
-    branches: [build/staging-trip-ui, build/routing-benchmark, build/pilot-trial, build/staging-trial-ui, build/fleet-fuel-summary, build/native-staging-identity]
+    branches: [build/staging-trip-ui, build/routing-benchmark, build/pilot-trial, build/staging-trial-ui, build/fleet-fuel-summary, build/native-staging-identity, build/installable-web-pilot]
 
 permissions:
   contents: read

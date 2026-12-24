@@ -1,6 +1,6 @@
-# GoWay fleet operations and administrator manual — pilot edition 0.5
+# GoWay fleet operations and administrator manual — pilot edition 0.6
 
-Fixture review: 23 December 2026 (`94e70a6`); updated 24 December for the separately enabled staging web trip and trial workflows sample fleet fuel coverage and opt-in native identity. **This is an internal pilot runbook, not a production operating procedure.** The first sections explain the current interface; later sections identify procedures to implement and verify before commercial operation. Use synthetic users, vehicles, trips and fuel records only.
+Fixture review: 23 December 2026 (`94e70a6`); updated 24 December for the separately enabled staging web trip and trial workflows, sample fleet fuel coverage, opt-in native identity and web installation metadata. **This is an internal pilot runbook, not a production operating procedure.** The first sections explain the current interface; later sections identify procedures to implement and verify before commercial operation. Use synthetic users, vehicles, trips and fuel records only.
 
 ## 1. Roles and boundaries
 
@@ -118,3 +118,7 @@ For any issue capture the exact build SHA/version, device/OS or browser, the scr
 - [ ] Approved commercial terms, support and billing procedures verified; guide and manual reconciled to the shipping interface.
 
 Use [verification](VERIFICATION.md), [release readiness](RELEASE_READINESS.md), and the [user guide](USER_GUIDE.md) to update this manual for each release. Review feature availability and screenshots against the final candidate before commercial publication.
+
+## Web pilot installation and offline checks
+
+The fixture homepage now advertises a provisional standalone web pilot; staging routes do not advertise its manifest. There is no service worker or application cache storage. Verify actual Android/iPhone install and cold network recovery on an approved fixture-only HTTPS deployment before sharing. No real users, live tracking, paid services or store distribution are enabled. Use the [web pilot runbook](WEB_PILOT_INSTALL.md) for deployment and verification gates.
