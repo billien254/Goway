@@ -1,7 +1,7 @@
 name: Disposable workspace isolation
 on:
   push:
-    branches: [test/disposable-workspace-ci, build/secure-trip-completion, test/disposable-browser-trip, build/pilot-trial]
+    branches: [test/disposable-workspace-ci, build/secure-trip-completion, test/disposable-browser-trip, build/pilot-trial, build/staging-trial-ui]
 
 permissions:
   contents: read
@@ -24,10 +24,10 @@ jobs:
           node-version: '24'
           package-manager-cache: false
       - name: Install app dependencies
-        if: github.ref == 'refs/heads/test/disposable-browser-trip'
+        if: github.ref == 'refs/heads/test/disposable-browser-trip' || github.ref == 'refs/heads/build/staging-trial-ui'
         run: npm ci --no-audit --no-fund
       - name: Verify application before disposable browser run
-        if: github.ref == 'refs/heads/test/disposable-browser-trip'
+        if: github.ref == 'refs/heads/test/disposable-browser-trip' || github.ref == 'refs/heads/build/staging-trial-ui'
         env:
           NEXT_TELEMETRY_DISABLED: '1'
         run: |
@@ -37,7 +37,7 @@ jobs:
           npx --no-install playwright install --with-deps chromium
           npm run test:web
           npm run test:e2e -w @goway/web -- -c playwright.staging.config.ts
-          GOWAY_TEST_BROWSER_TZ=UTC npm run test:e2e -w @goway/web -- -c playwright.staging.config.ts -g 'trip completion'
+          GOWAY_TEST_BROWSER_TZ=UTC npm run test:e2e -w @goway/web -- -c playwright.staging.config.ts -g 'trip completion|trial UI'
       - name: Check runner tooling
         run: |
           docker info --format '{{.ServerVersion}}'
@@ -62,7 +62,8 @@ jobs:
       - name: Verify workspace access, trip completion and revocation
         shell: bash
         env:
-          GOWAY_TRIAL_DISPOSABLE: ${{ github.ref == 'refs/heads/build/pilot-trial' && '1' || '0' }}
+          GOWAY_TRIAL_DISPOSABLE: ${{ (github.ref == 'refs/heads/build/pilot-trial' || github.ref == 'refs/heads/build/staging-trial-ui') && '1' || '0' }}
+          GOWAY_TRIAL_BROWSER_DISPOSABLE: ${{ github.ref == 'refs/heads/build/staging-trial-ui' && '1' || '0' }}
           GOWAY_BROWSER_DISPOSABLE: ${{ github.ref == 'refs/heads/test/disposable-browser-trip' && '1' || '0' }}
         run: |
           set -o pipefail
@@ -71,6 +72,9 @@ jobs:
           printf '%s\n' 'Disposable Auth, PostgREST and PostgreSQL workspace isolation and trip completion passed. Hosted staging has not been tested.' >> "$GITHUB_STEP_SUMMARY"
           if [ "$GOWAY_TRIAL_DISPOSABLE" = 1 ]; then
             printf '%s\n' 'Synthetic trial scope, authorization, concurrent start, expiry replay and persistence passed.' >> "$GITHUB_STEP_SUMMARY"
+          fi
+          if [ "$GOWAY_TRIAL_BROWSER_DISPOSABLE" = 1 ]; then
+            printf '%s\n' 'Actual disposable browser trial scope, unconfirmed-start replay, expiry, role and revocation checks passed.' >> "$GITHUB_STEP_SUMMARY"
           fi
           if [ "$GOWAY_BROWSER_DISPOSABLE" = 1 ]; then
             printf '%s\n' 'Real disposable browser driver, dispatcher, foreign tenant and revoked driver checks passed.' >> "$GITHUB_STEP_SUMMARY"

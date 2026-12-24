@@ -308,6 +308,56 @@ try {
     await expectRpc(await trialStart(firstAdmin,'organization',orgs[0]),403,'42501');
     assert.deepEqual(await expectTrial(await trialRead(firstAdmin,'personal'),'active'),p1);
     assert.deepEqual(await expectTrial(await trialRead(secondAdmin,'organization',orgs[0]),'active'),o1);
+    if (process.env.GOWAY_TRIAL_BROWSER_DISPOSABLE === '1') {
+      stage = 'trial-browser-setup';
+      const browserAdmin=await createFixtureUser();
+      const gamma=randomUUID();
+      orgs.push(gamma);
+      query(`begin;
+        insert into public.organizations(id,name) values (${sqlId(gamma)},'Synthetic Gamma');
+        insert into public.memberships values
+          (${sqlId(gamma)},${sqlId(browserAdmin.id)},'admin',true),
+          (${sqlId(orgs[1])},${sqlId(browserAdmin.id)},'admin',true);
+        insert into private.pilot_trial_candidates(scope,personal_id,eligible) values ('personal',${sqlId(browserAdmin.id)},true);
+        insert into private.pilot_trial_candidates(scope,organization_id,eligible) values ('organization',${sqlId(gamma)},true);
+        commit;`);
+      const trialBrowser=(phase)=>{
+        const env={PATH:process.env.PATH,HOME:process.env.HOME,CI:'1',NEXT_TELEMETRY_DISABLED:'1',
+          GOWAY_BROWSER_DISPOSABLE:'1',GOWAY_TRIAL_BROWSER_DISPOSABLE:'1',GOWAY_BROWSER_PHASE:phase,
+          GOWAY_LOCAL_API_URL:cfg.api.origin,GOWAY_LOCAL_ANON_KEY:cfg.anon,GOWAY_BROWSER_TRIP:tf};
+        for(const key of ['GOWAY_CHROMIUM','XDG_CACHE_HOME']) if(process.env[key]) env[key]=process.env[key];
+        for(const [role,account] of [['ADMIN',browserAdmin],['DRIVER',three],['FOREIGN',two]]) {
+          env['GOWAY_BROWSER_'+role+'_EMAIL']=account.email;
+          env['GOWAY_BROWSER_'+role+'_PASSWORD']=account.password;
+        }
+        const result=spawnSync(process.execPath,['../../node_modules/@playwright/test/cli.js','test','-c','playwright.disposable.config.ts'],
+          {cwd:'apps/web',env,encoding:'utf8',timeout:150000,maxBuffer:4*1024*1024});
+        const passed=phase==='trial-record' ? /3 passed/ : /1 passed/;
+        if(result.status!==0 || !passed.test(result.stdout??'')) {
+          const marks=[...(result.stdout??'').matchAll(/GOWAY_BROWSER_CHECKPOINT (trial-admin-signin|trial-personal-ready|trial-personal-start|trial-personal-retry|trial-personal-refresh|trial-org-start|trial-org-switch|trial-driver-read|trial-foreign-read|trial-revoked-read)\b/g)];
+          console.error('Disposable browser checkpoint: '+(marks.at(-1)?.[1]??'startup'));
+          throw Error('Disposable trial browser phase failed: '+phase);
+        }
+      };
+      stage='trial-browser-recording';
+      trialBrowser('trial-record');
+      const personal=await expectTrial(await trialRead(browserAdmin,'personal'),'active');
+      const organization=await expectTrial(await trialRead(browserAdmin,'organization',gamma),'active');
+      assert.deepEqual(await expectTrial(await trialStart(browserAdmin,'personal'),'active'),personal);
+      assert.deepEqual(await expectTrial(await trialStart(browserAdmin,'organization',gamma),'active'),organization);
+      query(`do $$ begin
+        if (select count(*) from private.pilot_trial_candidates where scope='personal' and personal_id=${sqlId(browserAdmin.id)}
+          and started_at is not null and expires_at=private.pilot_trial_expiry(started_at)) <> 1
+          or (select count(*) from private.pilot_trial_candidates where scope='organization' and organization_id=${sqlId(gamma)}
+          and started_at is not null and expires_at=private.pilot_trial_expiry(started_at)) <> 1
+        then raise exception 'Browser grant persistence failed'; end if;
+        end $$;
+        update public.memberships set active=false where organization_id=${sqlId(gamma)} and user_id=${sqlId(browserAdmin.id)};`);
+      stage='trial-browser-revocation';
+      await expectRpc(await trialRead(browserAdmin,'organization',gamma),403,'42501');
+      trialBrowser('trial-revoked');
+      assert.deepEqual(await expectTrial(await trialRead(browserAdmin,'personal'),'active'),personal);
+    }
   }
   stage = "revocation";
   query(`update public.memberships set active=false where organization_id=${sqlId(orgs[0])} and user_id=${sqlId(one.id)};`);
@@ -336,3 +386,5 @@ console.log('Disposable Supabase workspace and trip completion integration passe
 if (process.env.GOWAY_BROWSER_DISPOSABLE === '1') console.log('Disposable Auth/PostgREST browser trip integration passed.');
 
 if (process.env.GOWAY_TRIAL_DISPOSABLE === '1') console.log('Disposable Auth/PostgREST trial grant integration passed.');
+
+if (process.env.GOWAY_TRIAL_BROWSER_DISPOSABLE === '1') console.log('Disposable Auth/PostgREST browser trial integration passed.');
