@@ -138,6 +138,10 @@ test.describe('trip completion', () => {
     const response = page.waitForResponse(r => new URL(r.url()).pathname === '/staging/workspace' && r.request().method() === 'POST');
     await page.getByRole('button', { name: 'Record completion' }).click();
     expect((await response).headers()['cache-control']).toContain('no-store');
+    await expect(page.getByText('No save was attempted.', { exact: false })).toBeVisible();
+    await expect(page.getByLabel('Fuel cost (KSh, up to 2 decimals)')).toHaveValue('2160.00');
+    await expect(page.getByLabel('Actual end (Nairobi time, EAT)')).toBeEditable();
+    await page.getByRole('button', { name: 'Retry access and save' }).click();
     await expect(page.getByText('Save not confirmed.', { exact: false })).toBeVisible();
     await expect(page.getByLabel('Fuel cost (KSh, up to 2 decimals)')).toHaveValue('2160.00');
     await expect(page.getByLabel('Actual end (Nairobi time, EAT)')).not.toBeEditable();

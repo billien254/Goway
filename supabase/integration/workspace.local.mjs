@@ -64,7 +64,7 @@ async function createFixtureUser() {
   users.push(id);
   const session = await auth('/auth/v1/token?grant_type=password',cfg.anon,{body:{email,password}});
   if (typeof session?.access_token !== 'string') throw Error('Local Auth did not return an access token.');
-  return {id,token:session.access_token};
+  return {id,token:session.access_token,email,password};
 }
 async function workspace(account,org) {
   const url = new URL('/api/workspace','http://127.0.0.1');
@@ -104,7 +104,7 @@ async function expectRpc(response, status, result) {
   if (status === 200) assert.equal(body,result);
   else assert.equal(body.code,result);
 }
-const [va,vb,ta,tb,tc,td,te]=Array.from({length:7},()=>randomUUID());
+const [va,vb,ta,tb,tc,td,te,tf]=Array.from({length:8},()=>randomUUID());
 let failure;
 let stage = "fixture-setup";
 try {
@@ -123,7 +123,31 @@ try {
       (${sqlId(orgs[0])},${sqlId(tc)},${sqlId(va)},${sqlId(four.id)},'2026-01-01T06:00Z','2026-01-01T07:00Z'),
       (${sqlId(orgs[0])},${sqlId(td)},${sqlId(va)},${sqlId(four.id)},'2026-01-01T06:00Z','2026-01-01T07:00Z'),
       (${sqlId(orgs[0])},${sqlId(te)},${sqlId(va)},${sqlId(four.id)},'2026-01-01T06:00Z','2026-01-01T07:00Z');
+    insert into public.trips(organization_id,id,vehicle_id,driver_id,planned_start,planned_end)
+      values (${sqlId(orgs[0])},${sqlId(tf)},${sqlId(va)},${sqlId(three.id)},'2026-12-19T20:55Z','2026-12-19T21:10Z');
     commit;`);
+  const browser = process.env.GOWAY_BROWSER_DISPOSABLE === '1';
+  const browserPhase = (phase) => {
+    const env = { PATH:process.env.PATH, HOME:process.env.HOME, CI:'1', NEXT_TELEMETRY_DISABLED:'1',
+      GOWAY_BROWSER_DISPOSABLE:'1', GOWAY_BROWSER_PHASE:phase,
+      GOWAY_LOCAL_API_URL:cfg.api.origin, GOWAY_LOCAL_ANON_KEY:cfg.anon,
+      GOWAY_BROWSER_TRIP:tf, GOWAY_BROWSER_OTHER_TRIP:tc };
+    if (process.env.GOWAY_CHROMIUM) env.GOWAY_CHROMIUM=process.env.GOWAY_CHROMIUM;
+    if (process.env.XDG_CACHE_HOME) env.XDG_CACHE_HOME=process.env.XDG_CACHE_HOME;
+    for (const [role, account] of [['DRIVER',three],['DISPATCHER',one],['FOREIGN',two]]) {
+      env['GOWAY_BROWSER_'+role+'_EMAIL']=account.email;
+      env['GOWAY_BROWSER_'+role+'_PASSWORD']=account.password;
+    }
+    // Exact child environment: no DB URL, service role or ambient secrets.
+    const test = spawnSync(process.execPath,['../../node_modules/@playwright/test/cli.js','test','-c','playwright.disposable.config.ts'],
+      {cwd:'apps/web',env,encoding:'utf8',timeout:120000,maxBuffer:4*1024*1024});
+    const passed = phase === 'record' ? /3 passed/ : /1 passed/;
+    if(test.status !== 0 || !passed.test(test.stdout ?? '')) {
+      const marks=[...(test.stdout ?? '').matchAll(/GOWAY_BROWSER_CHECKPOINT (driver-signin|driver-workspace|driver-input|driver-first-save|driver-replay|driver-reload|dispatcher-read|foreign-read|revoked-read)\b/g)];
+      console.error('Disposable browser checkpoint: '+(marks.at(-1)?.[1] ?? 'startup'));
+      throw Error('Disposable browser phase failed: '+phase);
+    }
+  };
   stage = "workspace-access";
   for (const [actor,org,name,role] of [[one,orgs[0],'Synthetic Alpha','dispatcher'],[two,orgs[1],'Synthetic Beta','driver']]) {
     const result=await workspace(actor,org);
@@ -188,6 +212,23 @@ try {
   assert.equal(missingRow.fuel_liters,null);
   assert.equal(missingRow.fuel_cost_kes_cents,null);
 
+  if (browser) {
+    stage = "browser-recording";
+    browserPhase('record');
+    const response=await tripRequest(one,orgs[0],tf);
+    assert.equal(response.status,200);
+    const rows=await response.json();
+    assert.equal(rows.length,1);
+    const [row]=rows;
+    assert.equal(row.driver_id,three.id);
+    assert.equal(new Date(row.actual_start).toISOString(),'2026-12-19T20:55:00.000Z');
+    assert.equal(new Date(row.actual_end).toISOString(),'2026-12-19T21:10:00.000Z');
+    assert.equal(Number(row.distance_km),120);
+    assert.equal(Number(row.fuel_liters),12);
+    assert.equal(Number(row.fuel_cost_kes_cents),216000);
+    await expectRpc(await rpc(two,orgs[0],tf),403,'42501');
+    assert.deepEqual(await (await tripRequest(two,orgs[0],tf)).json(),[]);
+  }
   stage = "revocation";
   query(`update public.memberships set active=false where organization_id=${sqlId(orgs[0])} and user_id=${sqlId(one.id)};`);
   assert.equal((await workspace(one,orgs[0])).status,403);
@@ -197,6 +238,7 @@ try {
   const inaccessible=await tripRequest(three,orgs[0],ta);
   assert.equal(inaccessible.status,200);
   assert.deepEqual(await inaccessible.json(),[]);
+  if (browser) { stage = "browser-revocation"; browserPhase('revoked'); }
 } catch (error) { failure = error; }
 finally {
   try { if (users.length) query('begin; delete from public.trips where organization_id in ('+orgs.map(sqlId).join(',')+'); delete from public.organizations where id in ('+orgs.map(sqlId).join(',')+'); commit;'); }
@@ -211,3 +253,4 @@ if (failure) {
   throw failure;
 }
 console.log('Disposable Supabase workspace and trip completion integration passed.');
+if (process.env.GOWAY_BROWSER_DISPOSABLE === '1') console.log('Disposable Auth/PostgREST browser trip integration passed.');

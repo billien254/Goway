@@ -1,7 +1,7 @@
 name: Disposable workspace isolation
 on:
   push:
-    branches: [test/disposable-workspace-ci, build/secure-trip-completion]
+    branches: [test/disposable-workspace-ci, build/secure-trip-completion, test/disposable-browser-trip]
 
 permissions:
   contents: read
@@ -23,6 +23,21 @@ jobs:
         with:
           node-version: '24'
           package-manager-cache: false
+      - name: Install app dependencies
+        if: github.ref == 'refs/heads/test/disposable-browser-trip'
+        run: npm ci --no-audit --no-fund
+      - name: Verify application before disposable browser run
+        if: github.ref == 'refs/heads/test/disposable-browser-trip'
+        env:
+          NEXT_TELEMETRY_DISABLED: '1'
+        run: |
+          npm test
+          npm run typecheck
+          npm run build:web
+          npx --no-install playwright install --with-deps chromium
+          npm run test:web
+          npm run test:e2e -w @goway/web -- -c playwright.staging.config.ts
+          GOWAY_TEST_BROWSER_TZ=UTC npm run test:e2e -w @goway/web -- -c playwright.staging.config.ts -g 'trip completion'
       - name: Check runner tooling
         run: |
           docker info --format '{{.ServerVersion}}'
@@ -46,10 +61,16 @@ jobs:
           }
       - name: Verify workspace access, trip completion and revocation
         shell: bash
+        env:
+          GOWAY_BROWSER_DISPOSABLE: ${{ github.ref == 'refs/heads/test/disposable-browser-trip' && '1' || '0' }}
         run: |
+          set -o pipefail
           supabase status -o json 2>/dev/null |
             node supabase/integration/workspace.ci.mjs
           printf '%s\n' 'Disposable Auth, PostgREST and PostgreSQL workspace isolation and trip completion passed. Hosted staging has not been tested.' >> "$GITHUB_STEP_SUMMARY"
+          if [ "$GOWAY_BROWSER_DISPOSABLE" = 1 ]; then
+            printf '%s\n' 'Real disposable browser driver, dispatcher, foreign tenant and revoked driver checks passed.' >> "$GITHUB_STEP_SUMMARY"
+          fi
       - name: Stop disposable services
         if: always()
         run: supabase stop --no-backup >/dev/null 2>&1
