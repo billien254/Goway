@@ -1,6 +1,6 @@
-# GoWay fleet operations and administrator manual — pilot edition 0.2
+# GoWay fleet operations and administrator manual — pilot edition 0.3
 
-Fixture review: 23 December 2026 (`94e70a6`); updated 24 December for the separately enabled staging web trip workflow. **This is an internal pilot runbook, not a production operating procedure.** The first sections explain the current interface; later sections identify procedures to implement and verify before commercial operation. Use synthetic users, vehicles, trips and fuel records only.
+Fixture review: 23 December 2026 (`94e70a6`); updated 24 December for the separately enabled staging web trip and trial workflows. **This is an internal pilot runbook, not a production operating procedure.** The first sections explain the current interface; later sections identify procedures to implement and verify before commercial operation. Use synthetic users, vehicles, trips and fuel records only.
 
 ## 1. Roles and boundaries
 
@@ -45,14 +45,14 @@ The future fleet reporting layer must disclose measurement coverage and exclude 
 Administrator preparation (before issuing any account):
 
 1. Confirm approved staging project and exact HTTPS origin; use disposable organizations and individually assigned synthetic accounts. Keep credentials out of GitHub, screenshots and chat.
-2. Apply both reviewed migrations and complete isolation, revocation, cookie/refresh, gateway and rate-limit checks. Staging must be separate from the fixture demo and any future production data.
+2. Apply reviewed migrations appropriate to the synthetic test; the trial preview requires the third migration. Complete isolation, revocation, cookie/refresh, gateway and rate-limit checks. Staging must be separate from the fixture demo and any future production data.
 3. Verify assignments against the intended organization and role; do not use service-role credentials in clients. Provide the approved staging URL and assigned test account securely.
 
 Test-user steps:
 
 1. Open the provided site's `/staging` route. If it says **Staging sign-in is not enabled**, stop and return to the demo.
 2. Under **Staging sign-in**, enter the assigned synthetic Staging email and Password and select **Sign in**.
-3. Under **Choose a workspace**, select **Load my workspaces**. Choose an assigned Workspace, then **Open workspace**. Confirm the organization and **Workspace role** match the expected test assignment. The page says fleet data is not enabled.
+3. Under **Choose a workspace**, select **Load my workspaces**. Choose an assigned Workspace, then **Open workspace**. Confirm the organization and **Workspace role** match the expected test assignment. Unless the trip-recording preview is explicitly enabled, the page says fleet data is not enabled.
 4. If no active workspaces are listed, have the staging administrator verify the test assignment. Do not bypass permissions or reuse another user's identity. If access is denied on rechecking a workspace, stop.
 5. Select **Sign out** and verify protected access is denied. If the app reports it could not confirm remote session revocation, record that condition; sign-out from the browser is not proof that every previously issued session token was invalidated. Never copy a token to a support report.
 
@@ -86,7 +86,7 @@ Access changes and record disposition are different operations: leaving one work
 
 ## 6. Subscription and payment operations (planned)
 
-Current pilot: no charges, billing account, subscription or checkout. Proposed commercial design: one-month free trial for eligible new users, clear expiry, no surprise charge and plan-appropriate access. The [engineering-only synthetic grant](PILOT_TRIAL.md) stores an exact month-end-clamped Nairobi calendar expiry, never auto-renews, and is separately scoped to Personal or an organization. A synthetic organization admin can start its explicitly preauthorized grant; members can see status, but access still depends on membership and role. No grant UI or paid gating exists in the current apps; expiry does not delete records. M-Pesa and PayPal are requested payment methods; the exact requested Global Pays merchant provider and eligibility are not yet confirmed. Personal digital subscriptions and organization web billing need separate policy, provider and security review. See [commerce readiness](COMMERCE_READINESS_KE.md).
+Current pilot: no charges, billing account, subscription or checkout. Proposed commercial design: one-month free trial for eligible new users, clear expiry, no surprise charge and plan-appropriate access. The [engineering-only synthetic grant](PILOT_TRIAL.md) stores an exact month-end-clamped Nairobi calendar expiry, never auto-renews, and is separately scoped to Personal or an organization. A synthetic organization admin can start its explicitly preauthorized grant; members can see status, but access still depends on membership and role. A separate opt-in staging web trial screen permits an authorized, explicit synthetic start and exact expiry review; no grant UI in default fixtures/native apps or any paid gating. Expiry does not delete records. See [trial preview steps](PILOT_TRIAL.md#optional-staging-ui-synthetic-only). M-Pesa and PayPal are requested payment methods; the exact requested Global Pays merchant provider and eligibility are not yet confirmed. Personal digital subscriptions and organization web billing need separate policy, provider and security review. See [commerce readiness](COMMERCE_READINESS_KE.md).
 
 Before billing is enabled, approve pricing, scope, eligibility, expiry, cancellation/restore/refund and reconciliation procedures. Do not link to an unapproved external checkout from the mobile app or activate access from unverified payment evidence. Organization entitlement must not automatically grant Personal access or another organization's features.
 

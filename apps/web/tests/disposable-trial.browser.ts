@@ -1,0 +1,102 @@
+import { expect, test, type Page } from '@playwright/test';
+const env=process.env;
+const checkpoint=(name:string)=>console.log('GOWAY_BROWSER_CHECKPOINT '+name);
+test.describe.configure({mode:'serial'});
+test.setTimeout(60000);
+async function signIn(page:Page,actor:'ADMIN'|'DRIVER'|'FOREIGN'){
+  await page.goto('/staging');
+  await page.getByLabel('Staging email').fill(env['GOWAY_BROWSER_'+actor+'_EMAIL']!);
+  await page.getByLabel('Password').fill(env['GOWAY_BROWSER_'+actor+'_PASSWORD']!);
+  await page.getByRole('button',{name:'Sign in'}).click();
+  await expect(page).toHaveURL(/\/staging\/workspace$/);
+}
+async function open(page:Page,name:string){
+  await page.getByLabel('Workspace').selectOption({label:name});
+  await page.getByRole('button',{name:'Open workspace'}).click();
+  await expect(page.getByRole('heading',{name,exact:true})).toBeVisible();
+}
+test('real admin starts separate personal and organization grants, retries and refreshes',async({page})=>{
+  test.skip(env.GOWAY_BROWSER_PHASE!=='trial-record');
+  checkpoint('trial-admin-signin'); await signIn(page,'ADMIN');
+  const personal=page.getByRole('region',{name:'Personal trial'});
+  const org=page.getByRole('region',{name:'Organization trial'});
+  checkpoint('trial-personal-ready');
+  await expect(personal.getByRole('button',{name:'Start free trial'})).toHaveCount(0);
+  await personal.getByRole('button',{name:'Check trial status'}).click();
+  await expect(personal.getByText('Ready to start your one-calendar-month trial.')).toBeVisible();
+  checkpoint('trial-personal-start');
+  const result=page.waitForResponse(r=>new URL(r.url()).pathname==='/staging/workspace'&&r.request().method()==='POST');
+  await personal.getByRole('button',{name:'Start free trial'}).click();
+  expect((await result).headers()['cache-control']).toContain('no-store');
+  await expect(personal.getByText('Trial start not confirmed.',{exact:false})).toBeVisible();
+  checkpoint('trial-personal-retry');
+  await personal.getByRole('button',{name:'Retry same trial'}).click();
+  await expect(personal.getByText('Trial active.')).toBeVisible();
+  const start=await personal.getByText('Started:',{exact:false}).innerText();
+  const expiry=await personal.getByText('Expires:',{exact:false}).innerText();
+  expect(start).toContain(' EAT'); expect(expiry).toContain(' EAT');
+  checkpoint('trial-personal-refresh');
+  await page.reload();
+  await personal.getByRole('button',{name:'Check trial status'}).click();
+  await expect(personal.getByText(expiry,{exact:true})).toBeVisible();
+  await expect(personal.getByText(start,{exact:true})).toBeVisible();
+  await page.getByRole('button',{name:'Load my workspaces'}).click();
+  checkpoint('trial-org-start');
+  await open(page,'Synthetic Gamma');
+  await org.getByRole('button',{name:'Check trial status'}).click();
+  await expect(org.getByText('Ready to start your one-calendar-month trial.')).toBeVisible();
+  await org.getByRole('button',{name:'Start free trial'}).click();
+  await expect(org.getByText('Trial active.')).toBeVisible();
+  const orgExpiry=await org.getByText('Expires:',{exact:false}).innerText();
+  checkpoint('trial-org-switch');
+  await page.getByLabel('Workspace').selectOption({label:'Synthetic Beta'});
+  await expect(org).toHaveCount(0);
+  await open(page,'Synthetic Beta');
+  await org.getByRole('button',{name:'Check trial status'}).click();
+  await expect(org.getByText('Trial expired.',{exact:false})).toBeVisible();
+  await expect(org.getByText('Expires: 2020-02-29 09:00:00 EAT')).toBeVisible();
+  await expect(org.getByRole('button',{name:'Start free trial'})).toHaveCount(0);
+  await open(page,'Synthetic Gamma');
+  await org.getByRole('button',{name:'Check trial status'}).click();
+  await expect(org.getByText(orgExpiry,{exact:true})).toBeVisible();
+  await expect(personal.getByText(expiry,{exact:true})).toBeVisible();
+});
+test('active driver reads organization trial but cannot start it; personal remains unknown',async({page})=>{
+  test.skip(env.GOWAY_BROWSER_PHASE!=='trial-record');
+  checkpoint('trial-driver-read');
+  await signIn(page,'DRIVER');
+  const personal=page.getByRole('region',{name:'Personal trial'});
+  await personal.getByRole('button',{name:'Check trial status'}).click();
+  await expect(personal.getByText('No trial has been authorized for this scope.')).toBeVisible();
+  await page.getByRole('button',{name:'Load my workspaces'}).click();
+  const org=page.getByRole('region',{name:'Organization trial'});
+  await open(page,'Synthetic Alpha');
+  await org.getByRole('button',{name:'Check trial status'}).click();
+  await expect(org.getByText('Trial active.')).toBeVisible();
+  await expect(org.getByRole('button',{name:'Start free trial'})).toHaveCount(0);
+  // Make a forged form submit a start; the server and database both deny driver starts.
+  await org.getByRole('button',{name:'Refresh trial status'}).evaluate((button:HTMLButtonElement)=>{button.value='start'});
+  await org.getByRole('button',{name:'Refresh trial status'}).click();
+  await expect(org.getByText('Trial access is unavailable to this account.',{exact:false})).toBeVisible();
+});
+test('foreign tenant sees only their own workspace',async({page})=>{
+  test.skip(env.GOWAY_BROWSER_PHASE!=='trial-record');
+  checkpoint('trial-foreign-read'); await signIn(page,'FOREIGN');
+  await page.getByRole('button',{name:'Load my workspaces'}).click();
+  await expect(page.getByLabel('Workspace').getByRole('option',{name:'Synthetic Alpha'})).toHaveCount(0);
+  await expect(page.getByLabel('Workspace').getByRole('option',{name:'Synthetic Gamma'})).toHaveCount(0);
+  await open(page,'Synthetic Beta');
+  const org=page.getByRole('region',{name:'Organization trial'});
+  await org.getByRole('button',{name:'Check trial status'}).click();
+  await expect(org.getByText('Trial expired.',{exact:false})).toBeVisible();
+});
+test('revoked admin cannot load previous organization but personal grant persists',async({page})=>{
+  test.skip(env.GOWAY_BROWSER_PHASE!=='trial-revoked');
+  checkpoint('trial-revoked-read'); await signIn(page,'ADMIN');
+  const personal=page.getByRole('region',{name:'Personal trial'});
+  await personal.getByRole('button',{name:'Check trial status'}).click();
+  await expect(personal.getByText('Trial active.')).toBeVisible();
+  await page.getByRole('button',{name:'Load my workspaces'}).click();
+  await expect(page.getByLabel('Workspace').getByRole('option',{name:'Synthetic Gamma'})).toHaveCount(0);
+  await expect(page.getByLabel('Workspace').getByRole('option',{name:'Synthetic Beta'})).toHaveCount(1);
+});

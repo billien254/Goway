@@ -4,6 +4,7 @@ const origin = 'https://gowayfixture.supabase.co';
 const tripId = '1ac32a9f-6ad0-42e1-a429-672954d67c00';
 let trip = { id: tripId, planned_start: '2026-12-19T20:55:00Z', planned_end: '2026-12-19T21:10:00Z', actual_start: null, actual_end: null, distance_km: null, fuel_liters: null, fuel_cost_kes_cents: null };
 let savedPayload;
+let personalStarted = false;
 let earlyFailure = false;
 let earlyFailureDelivered = false;
 let retriedAccess = false;
@@ -77,6 +78,23 @@ globalThis.fetch = async (input, init) => {
     if (renewed && url.searchParams.get('driver_id') !== 'eq.' + actor) return response({ msg: 'Missing driver filter' }, 400);
     if (!renewed && !earlyFailureDelivered) earlyFailure = true;
     return response([trip]);
+  }
+  if (['/rest/v1/rpc/pilot_trial_status','/rest/v1/rpc/start_pilot_trial'].includes(url.pathname) && req.method === 'POST') {
+    const payload = await req.json();
+    if (Object.keys(payload).sort().join(',') !== 'p_organization_id,p_scope') return response({code:'22023'},400);
+    const start = url.pathname.endsWith('/start_pilot_trial');
+    const personal = payload.p_scope === 'personal' && payload.p_organization_id === null;
+    const organization = payload.p_scope === 'organization' && payload.p_organization_id === alpha;
+    if (!personal && !organization || organization && start) return response({code:'42501'},403);
+    const snapshot = (status, started_at=null, expires_at=null) => response({
+      scope:payload.p_scope,status,started_at,expires_at,trial_active:status==='active',auto_renews:false,charges:false
+    });
+    if (organization) { await new Promise(resolve=>setTimeout(resolve,300)); return snapshot('ready'); }
+    if (start && !personalStarted) {
+      personalStarted=true;
+      return response({message:'private-fixture-provider-detail'},503);
+    }
+    return personalStarted ? snapshot('active','2027-01-31T06:00:00.123456+00:00','2027-02-28T06:00:00.123456+00:00') : snapshot('ready');
   }
   if (url.pathname === '/rest/v1/rpc/record_trip_completion' && req.method === 'POST') {
     if (!earlyFailureDelivered || !retriedAccess) return response({ code: '22023' }, 400);

@@ -1,7 +1,7 @@
 name: Staging web preview
 on:
   push:
-    branches: [build/staging-trip-ui, build/routing-benchmark, build/pilot-trial]
+    branches: [build/staging-trip-ui, build/routing-benchmark, build/pilot-trial, build/staging-trial-ui]
 
 permissions:
   contents: read
@@ -37,6 +37,10 @@ jobs:
       - name: Browser staging completion (UTC)
         env:
           GOWAY_TEST_BROWSER_TZ: UTC
-        run: npm run test:e2e -w @goway/web -- -c playwright.staging.config.ts -g 'trip completion'
+        run: npm run test:e2e -w @goway/web -- -c playwright.staging.config.ts -g 'trip completion|trial UI'
+      - name: Trial UI disabled by default within staging
+        env:
+          GOWAY_TEST_TRIAL_DISABLED: '1'
+        run: npm run test:e2e -w @goway/web -- -c playwright.staging.config.ts -g 'trial flag off'
       - name: Record scope
         run: printf '%s\n' 'Synthetic browser adapter and default demo tests passed. No hosted staging, live data or real Auth browser integration verified.' >> "$GITHUB_STEP_SUMMARY"
