@@ -4,6 +4,9 @@ const origin = 'https://gowayfixture.supabase.co';
 const tripId = '1ac32a9f-6ad0-42e1-a429-672954d67c00';
 let trip = { id: tripId, planned_start: '2026-12-19T20:55:00Z', planned_end: '2026-12-19T21:10:00Z', actual_start: null, actual_end: null, distance_km: null, fuel_liters: null, fuel_cost_kes_cents: null };
 let savedPayload;
+let earlyFailure = false;
+let earlyFailureDelivered = false;
+let retriedAccess = false;
 const actor = '6cf04d60-2da8-4b53-8394-ec8cd8097fe1';
 const alpha = '83bc0d09-6f84-40b2-b9aa-104b5fe3a680';
 const beta = '9e0a7118-e94e-4443-adc4-3d9e96a39d36';
@@ -56,6 +59,11 @@ globalThis.fetch = async (input, init) => {
     // Beta models an assignment seen while listing, then revoked before selection.
     if (!org) return response(renewed ? [{ organization_id: alpha }] :
       [{ organization_id: alpha }, { organization_id: beta }]);
+    if (!renewed && org === 'eq.' + alpha && earlyFailure && !earlyFailureDelivered) {
+      earlyFailureDelivered = true;
+      return response({ message: 'private-fixture-provider-detail' }, 500);
+    }
+    if (!renewed && earlyFailureDelivered) retriedAccess = true;
     return response(org === 'eq.' + alpha ? [{ organization_id: alpha, user_id: actor, active: true, role: renewed ? 'driver' : 'dispatcher' }] : []);
   }
   if (url.pathname === '/rest/v1/organizations') {
@@ -67,9 +75,11 @@ globalThis.fetch = async (input, init) => {
   }
   if (url.pathname === '/rest/v1/trips' && req.method === 'GET' && url.searchParams.get('organization_id') === 'eq.' + alpha) {
     if (renewed && url.searchParams.get('driver_id') !== 'eq.' + actor) return response({ msg: 'Missing driver filter' }, 400);
+    if (!renewed && !earlyFailureDelivered) earlyFailure = true;
     return response([trip]);
   }
   if (url.pathname === '/rest/v1/rpc/record_trip_completion' && req.method === 'POST') {
+    if (!earlyFailureDelivered || !retriedAccess) return response({ code: '22023' }, 400);
     const payload = await req.json();
     if (payload.p_organization_id !== alpha || payload.p_trip_id !== tripId) return response({ code: '42501' }, 403);
     if (savedPayload) {

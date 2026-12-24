@@ -38,7 +38,7 @@ function CompletionForm({ trip, organizationId }: { trip: Trip; organizationId: 
     <label>Fuel (L, up to 3 decimals)<input inputMode="decimal" maxLength={12} {...input('fuel')} /></label>
     <label>Fuel cost (KSh, up to 2 decimals)<input inputMode="decimal" maxLength={12} {...input('cost')} /></label>
     <p>Leave unknown measurements blank. Enter zero only when measured as zero. Previously recorded fields are locked. This sample completion cannot be edited after saving.</p>
-    <button className="primary" disabled={pending || terminal}>{pending ? 'Saving…' : state.status === 'uncertain' ? 'Retry same completion' : 'Record completion'}</button>
+    <button className="primary" disabled={pending || terminal}>{pending ? 'Saving…' : state.status === 'uncertain' ? 'Retry same completion' : state.status === 'temporary' ? 'Retry access and save' : 'Record completion'}</button>
     {state.message && <p role="status">{state.message}</p>}
   </form>;
 }
