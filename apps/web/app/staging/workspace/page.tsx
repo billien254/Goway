@@ -17,7 +17,7 @@ export default async function StagingWorkspace() {
       <p className="label">GOWAY · INVITATION-ONLY STAGING</p>
       <h1>Choose a workspace</h1>
       <p>Load your assigned workspaces. Access is checked again when you open one.</p>
-      <WorkspaceForms />
+      <WorkspaceForms tripRecording={process.env.GOWAY_STAGING_TRIP_COMPLETION === '1'} />
     </section>
   </main>;
 }

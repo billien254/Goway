@@ -55,3 +55,11 @@ Offline browser checks use a synthetic Supabase HTTP adapter scoped to the test 
 ### Password sign-in service failures
 
 The loopback browser suite distinguishes rejected credentials, upstream throttling and temporary Auth unavailability. Throttled testers are asked to wait; temporary failures show a retry-later notice instead of suggesting a password reset. The action does not retry on its own, expose the upstream error, set a session cookie or open the workspace on a failed sign-in. Hosted throttling and gateway behavior still need verification. Check project health in the owner-approved dashboard before hosted smoke tests; [inactive Supabase Free projects can be paused](https://supabase.com/docs/guides/platform/free-project-pausing).
+
+### Optional trip completion preview
+
+Separate server-only opt-in: `GOWAY_STAGING_TRIP_COMPLETION=1` **and** the existing staging sign-in setup. Leave unset on all public demos and any live environment. Both migrations must be applied only to an approved disposable synthetic project; no hosted setup has been provisioned. This is web-only.
+
+Every list or completion action checks the exact staging Origin, refreshes/verifies Auth identity and reads active membership under RLS. Lists are organization-filtered (and driver-filtered when applicable), limited to 50 rows and no direct mutation is exposed. The completion RPC independently locks memberships/trips and rechecks scope. Actual times are strictly parsed in Nairobi EAT and converted to UTC; KSh is converted to integer cents; unknown metrics are null. An unconfirmed transport result freezes the submitted values for exact replay or explicitly reloads the assigned trip list. Conflicting completions cannot overwrite prior records. Reopening/switching workspaces unmounts old results, not any transaction already committed. No offline write queue, trip creation, audit/correction or production acceptance is implied.
+
+The loopback Playwright fixture adapter can simulate a committed transaction followed by an unavailable response; this adapter is not PostgREST. Actual disposable Auth/PostgREST transaction verification is separate; a full browser-to-real-disposable-provider roundtrip and hosted verification remain pending.

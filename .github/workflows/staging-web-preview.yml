@@ -1,0 +1,42 @@
+name: Staging web preview
+on:
+  push:
+    branches: [build/staging-trip-ui]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: goway-staging-web-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  staging-web:
+    if: github.repository == 'billien254/Goway' && !github.event.repository.private
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      CI: '1'
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - run: npm ci --no-audit --no-fund
+      - run: npm test
+      - run: npm run typecheck
+      - run: npm run build:web
+      - run: npx --no-install playwright install --with-deps chromium
+      - run: npm run test:web
+      - name: Browser staging fixtures (non-Nairobi timezone)
+        run: npm run test:e2e -w @goway/web -- -c playwright.staging.config.ts
+      - name: Browser staging completion (UTC)
+        env:
+          GOWAY_TEST_BROWSER_TZ: UTC
+        run: npm run test:e2e -w @goway/web -- -c playwright.staging.config.ts -g 'trip completion'
+      - name: Record scope
+        run: printf '%s\n' 'Synthetic browser adapter and default demo tests passed. No hosted staging, live data or real Auth browser integration verified.' >> "$GITHUB_STEP_SUMMARY"
