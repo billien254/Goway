@@ -95,3 +95,11 @@ test('pointer glow and page transitions respect reduced-motion settings',async({
   expect(await page.locator('.view-flow').evaluate(el=>getComputedStyle(el).animationName)).toBe('none');
   expect(await page.evaluate(()=>getComputedStyle(document.documentElement).scrollBehavior)).toBe('auto');
 });
+
+test('GoWay uses a distinct navy and blue theme with high contrast actions',async({page})=>{
+  await page.goto('/');
+  const primary=page.getByRole('button',{name:'Show sample route'});
+  expect(await primary.evaluate(el=>getComputedStyle(el).backgroundColor)).toBe('rgb(131, 189, 255)');
+  expect(await primary.evaluate(el=>getComputedStyle(el).color)).toBe('rgb(7, 28, 54)');
+  expect(await page.evaluate(()=>getComputedStyle(document.documentElement).backgroundColor)).toBe('rgb(8, 19, 37)');
+});

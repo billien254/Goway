@@ -14,7 +14,7 @@ const nativeStaging = nativeStagingConfig({
 });
 const summary = fleetFuelSummary(fleet);
 const experiences = ['Personal', 'Business', 'Commercial'] as const;
-const theme = { bg: '#091518', panel: '#112226', border: '#305154', ink: '#F1F6F4', sub: '#BCD4D1', mint: '#9EF0D2', dark: '#09231C' };
+const theme = { bg: '#081325', panel: '#13243b', border: '#345478', ink: '#f1f6ff', sub: '#bed3ed', accent: '#83bdff', dark: '#071c36' };
 function Pill<T extends string>({value, selected, onPress}: {value:T; selected:boolean; onPress:(value:T)=>void}) {
   return <Pressable accessibilityRole="button" accessibilityState={{selected}} onPress={()=>onPress(value)}
     style={[styles.pill,selected && styles.selected]}><Text style={[styles.pillText, selected && styles.selectedText]}>{value}</Text></Pressable>;
@@ -130,18 +130,18 @@ export default function App() { return <SafeAreaProvider>{nativeStaging?<NativeS
 const styles = StyleSheet.create({
   safe:{flex:1,backgroundColor:theme.bg},screen:{padding:16,paddingBottom:36,gap:14},
   top:{flexDirection:'row',justifyContent:'space-between',alignItems:'center',flexWrap:'wrap',gap:8},
-  brand:{fontSize:23,fontWeight:'800',color:theme.ink},tag:{color:theme.mint,fontSize:12,fontWeight:'700',letterSpacing:1},
+  brand:{fontSize:23,fontWeight:'800',color:theme.ink},tag:{color:theme.accent,fontSize:12,fontWeight:'700',letterSpacing:1},
   flow:{gap:14},
-  hero:{gap:11,padding:17,borderRadius:22,borderWidth:1,borderColor:'#477A6D',backgroundColor:'#173B35'},
+  hero:{gap:11,padding:17,borderRadius:22,borderWidth:1,borderColor:'#4e87c1',backgroundColor:'#17395c'},
   title:{fontSize:38,lineHeight:42,fontWeight:'800',color:theme.ink,letterSpacing:-1.8},
-  guideButton:{minHeight:44,justifyContent:'center',alignItems:'center',borderRadius:12,borderWidth:1,borderColor:'#569883',padding:10},guideLink:{fontSize:15,fontWeight:'700',color:theme.mint},guideStep:{gap:8,borderTopWidth:1,borderTopColor:theme.border,paddingTop:10},
-  warning:{borderLeftWidth:3,borderLeftColor:theme.mint,padding:10,backgroundColor:theme.panel,color:theme.ink,fontSize:15},
+  guideButton:{minHeight:44,justifyContent:'center',alignItems:'center',borderRadius:12,borderWidth:1,borderColor:'#5f9ddd',padding:10},guideLink:{fontSize:15,fontWeight:'700',color:theme.accent},guideStep:{gap:8,borderTopWidth:1,borderTopColor:theme.border,paddingTop:10},
+  warning:{borderLeftWidth:3,borderLeftColor:theme.accent,padding:10,backgroundColor:theme.panel,color:theme.ink,fontSize:15},
   body:{color:theme.sub,fontSize:15,lineHeight:22},row:{flexDirection:'row',flexWrap:'wrap',gap:7},group:{gap:5},
   pill:{borderColor:theme.border,borderWidth:1,borderRadius:12,paddingHorizontal:12,minHeight:44,justifyContent:'center'},
-  pillText:{color:theme.ink,fontSize:15},selected:{backgroundColor:theme.mint,borderColor:theme.mint},
-  selectedText:{color:theme.dark,fontSize:15,fontWeight:'700'},primary:{backgroundColor:theme.mint,minHeight:44,padding:10,borderRadius:8,justifyContent:'center',alignItems:'center'},
+  pillText:{color:theme.ink,fontSize:15},selected:{backgroundColor:theme.accent,borderColor:theme.accent},
+  selectedText:{color:theme.dark,fontSize:15,fontWeight:'700'},primary:{backgroundColor:theme.accent,minHeight:44,padding:10,borderRadius:8,justifyContent:'center',alignItems:'center'},
   card:{gap:11,backgroundColor:theme.panel,borderColor:theme.border,borderWidth:1,padding:14,borderRadius:20},
   heading:{fontWeight:'800',color:theme.ink,fontSize:23},titleSmall:{fontSize:16,color:theme.ink,fontWeight:'700'},
   detail:{borderTopWidth:1,borderTopColor:theme.border,paddingVertical:7},
-  vehicle:{borderWidth:1,borderColor:theme.border,borderRadius:8,padding:9,minHeight:44},vehicleSelected:{borderWidth:2,borderColor:theme.mint,padding:8},
+  vehicle:{borderWidth:1,borderColor:theme.border,borderRadius:8,padding:9,minHeight:44},vehicleSelected:{borderWidth:2,borderColor:theme.accent,padding:8},
 });
