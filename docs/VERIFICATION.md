@@ -67,4 +67,11 @@ Valhalla 3.9.3 built an actual offline country graph from the checksum-verified 
 
 24 December local route checkpoint: 30 Node/PGlite tests, both client typechecks, production web build and Android/iOS Expo Hermes exports passed. Four actual local engine cases passed the bounded benchmark validator, on a graph built from a verified source and no hosted provider calls. Standard public CI for this branch reruns synthetic application checks; it does not rebuild the large graph.
 
-The unchanged default and synthetic staging browser suites also passed locally (5 + 6 cases); the mobile exports are bundles only, not signed or physical-device verification. Public CI receipt pending.
+The unchanged default and synthetic staging browser suites also passed locally (5 + 6 cases); the mobile exports are bundles only, not signed or physical-device verification. The exact PR #26 [public CI run 51564868588](https://github.com/billien254/Goway/actions/runs/51564868588) passed the synthetic application checks; the graph benchmark was local.
+
+### Synthetic one-month trial foundation (24 December 2026)
+
+- `supabase/tests/pilot-trial.test.mjs`: calendar clamp (including leap year and Nairobi/UTC year rollover), timezone-independent conversion, exact microsecond boundaries, no-charge/no-renewal state, authorization and direct/private access denials, unknown/ineligible subjects, per-scope replay, expiry/revocation and retained trip rows.
+- The `build/pilot-trial` branch enables the existing public disposable CI harness with an additional trial check using independently authenticated requests, simultaneous starts, persisted dates, expired retry and revocation. Check the exact workflow result for evidence; no hosted trial, real user, subscription, or existing UI gating is enabled.
+
+Local pre-commit: 34 Node/PGlite tests, both client typechecks, production web build, Android/iOS Expo Hermes exports, five default and six staging-enabled Chromium cases plus the UTC trip-specific rerun passed. Mobile exports are bundles only, not distribution artifacts. Actual trial Auth/PostgREST concurrency CI is pending on this new branch.

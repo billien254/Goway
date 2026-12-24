@@ -80,7 +80,7 @@ These are development checks, not physical-device certification, a signed distri
 
 1. Complete and verify tenant-scoped trip/fuel recording and staging authentication.
 2. Build on the [local Nairobi routing benchmark](docs/ROUTING_BENCHMARK.md) (car, pedestrian and beta motorcycle); validate real access/coverage, attribution and data handling before enabling a live provider.
-3. Prepare the one-month new-user trial and compliant payment options, including M-Pesa and PayPal; verify the requested Global Pays provider before integration.
+3. The [synthetic calendar-month trial foundation](docs/PILOT_TRIAL.md) records an exact server expiry without payment or renewal. Commercial eligibility, UI integration and compliant payment options (including M-Pesa, PayPal and verification of the requested Global Pays provider) remain gated.
 4. Finish physical-device QA, privacy and account deletion checks, signed builds and store submission preparation.
 
 No production subscriptions, payments, real fleet tracking or store release are implied by this pilot. Keep test data fictional, protect credentials and do not collect live location before the applicable privacy and consent gates are met.
