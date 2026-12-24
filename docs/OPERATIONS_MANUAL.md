@@ -1,6 +1,6 @@
-# GoWay fleet operations and administrator manual — pilot edition 0.6
+# GoWay fleet operations and administrator manual — pilot edition 0.7
 
-Fixture review: 23 December 2026 (`94e70a6`); updated 24 December for the separately enabled staging web trip and trial workflows, sample fleet fuel coverage, opt-in native identity and web installation metadata. **This is an internal pilot runbook, not a production operating procedure.** The first sections explain the current interface; later sections identify procedures to implement and verify before commercial operation. Use synthetic users, vehicles, trips and fuel records only.
+Fixture review: 23 December 2026 (`94e70a6`); updated 24 December for the separately enabled staging web trip and trial workflows, sample fleet fuel coverage, opt-in native identity and read-only synthetic trip records, and web installation metadata. **This is an internal pilot runbook, not a production operating procedure.** The first sections explain the current interface; later sections identify procedures to implement and verify before commercial operation. Use synthetic users, vehicles, trips and fuel records only.
 
 ## 1. Roles and boundaries
 
@@ -60,7 +60,7 @@ Test-user steps:
 
 ### Optional native staging identity (read-only synthetic build)
 
-The [separate build/configuration](NATIVE_STAGING_IDENTITY.md) is default-off, not hosted. Assigned test users sign in using fictional credentials, view only current workspace name/role, and press a workspace to recheck access. The controller keeps one short-lived access token in memory only; no remember-me or refresh token. Background hides prior access and foreground rechecks; stale data expires locally and refresh is required. Test revocation, cross-tenant selection, role changes, temporary failure, account switching and cold reopen with distinct synthetic accounts. Device sign-out clears locally even if the server request is unconfirmed. No native fleet/trip writes, trial activation, production location or payments.
+The [separate build/configuration](NATIVE_STAGING_IDENTITY.md) is default-off, not hosted. Assigned test users sign in using fictional credentials, view current workspace name/role, then press an authorized workspace to load the read-only synthetic trip and fuel list. Verify the administrator/dispatcher sees authorized organization records only and an assigned driver sees only their own trips, with vehicle name, planned/actual EAT dates, elapsed minutes, measured distance/fuel/cost and eligible rates. No inference from fuel purchased or missing amounts. The 50-row planned-start-ordered preview is not a complete report; check the limit notice and empty state. The controller keeps one short-lived access token in memory only; no remember-me or refresh token. Background hides prior access and trip records and foreground rechecks; stale data expires locally and refresh is required. Test revocation, cross-tenant selection, role changes, temporary failure, account switching and cold reopen with distinct synthetic accounts. Device sign-out clears locally even if the server request is unconfirmed. No native fleet/trip writes, trial activation, production location or payments.
 
 ### Optional fictional trip recording (web staging only)
 

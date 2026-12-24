@@ -36,7 +36,7 @@ try {
     if (phase) console.error('Disposable fixture phase failed: ' + phase);
     const checkpoint=run.stderr?.match(/^Disposable browser checkpoint: (startup|driver-signin|driver-workspace|driver-input|driver-first-save|driver-replay|driver-reload|dispatcher-read|foreign-read|revoked-read|trial-admin-signin|trial-personal-ready|trial-personal-start|trial-personal-retry|trial-personal-refresh|trial-org-start|trial-org-switch|trial-driver-read|trial-foreign-read|trial-revoked-read)$/m)?.[1];
     if(checkpoint) console.error('Disposable browser checkpoint: '+checkpoint);
-    const nativeCheckpoint=run.stderr?.match(/^Disposable native checkpoint: (native-cold-start|native-signin-a|native-open-alpha|native-revocation|native-signout-a|native-signin-b|native-role-change|native-temporary|native-signout-b|native-state-boundary|native-cold-reopen)$/m)?.[1];
+    const nativeCheckpoint=run.stderr?.match(/^Disposable native checkpoint: (native-cold-start|native-signin-a|native-open-alpha|native-alpha-trips|native-revocation|native-signout-a|native-signin-b|native-beta-trips|native-midread-role|native-role-change|native-temporary|native-signout-b|native-driver-c|native-state-boundary|native-cold-reopen)$/m)?.[1];
     if(nativeCheckpoint) console.error('Disposable native checkpoint: '+nativeCheckpoint);
     throw new Error('Workspace harness failed');
   }

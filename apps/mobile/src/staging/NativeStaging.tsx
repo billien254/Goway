@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { AppState, Pressable, ScrollView, StatusBar, StyleSheet, Text, TextInput, View } from 'react-native';
+import { formatMetric, formatNairobi, fuelMetrics } from '@goway/domain';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { createNativeProvider, createNativeSession, initialNativeState, type Config, type NativeState } from './identity';
 
@@ -50,8 +51,26 @@ export function NativeStaging({config}:{config:Config}) {
           style={styles.secondary} onPress={()=>void controller.current?.refresh(row.id)}>
           <Text style={styles.ink}>{row.name}</Text><Text style={styles.body}>Current role: {row.role}</Text>
         </Pressable>)}
-        {state.selected && <View style={styles.result}><Text style={styles.ink}>{state.selected.name} · {state.selected.role}</Text>
-          <Text style={styles.body}>Read-only access checked. Trip and fleet data are not loaded in this preview.</Text></View>}
+        {state.selected && state.trips && <View style={styles.result}>
+          <Text style={styles.ink}>{state.selected.name} · {state.selected.role}</Text>
+          <Text accessibilityRole="header" style={styles.heading}>Fictional trip and fuel records</Text>
+          <Text style={styles.body}>{state.selected.role==='driver'?'Your assigned trips only.':'Organization-scoped trips only.'} Read-only, ordered by planned start. {state.trips.limited?'Showing 50 records; more exist.':'Up to 50 records displayed.'} Not a complete fleet report or live movement.</Text>
+          {!state.trips.rows.length && <Text style={styles.body}>No matching authorized trips.</Text>}
+          {state.trips.rows.map(trip=>{
+            const cost=trip.costCents===null?null:trip.costCents/100;
+            const rates=fuelMetrics(trip.distanceKm,trip.liters,cost);
+            return <View key={trip.id} style={styles.trip}>
+              <Text style={styles.ink}>{trip.vehicleName} · Trip {trip.id.slice(0,8)}</Text>
+              <Text style={styles.body}>Planned: {formatNairobi(trip.plannedStart)} to {formatNairobi(trip.plannedEnd)}</Text>
+              <Text style={styles.body}>Actual: {trip.actualStart===null?'Unavailable':formatNairobi(trip.actualStart)} to {trip.actualEnd===null?'Unavailable':formatNairobi(trip.actualEnd)}</Text>
+              <Text style={styles.body}>Actual duration: {formatMetric(trip.actualMinutes,'min',0)}</Text>
+              <Text style={styles.body}>Distance: {formatMetric(trip.distanceKm,'km',2)}</Text>
+              <Text style={styles.body}>Consumed fuel: {formatMetric(trip.liters,'L',3)} · Trip-attributed cost: {formatMetric(cost,'KSh',2)}</Text>
+              <Text style={styles.body}>Fuel efficiency: {formatMetric(rates.litersPer100Km,'L/100 km')} · Cost per km: {formatMetric(rates.kesPerKm,'KSh/km',2)}</Text>
+            </View>;
+          })}
+          <Text style={styles.body}>Missing amounts are unavailable, not zero. Consumed fuel is not a fuel purchase receipt.</Text>
+        </View>}
       </View>}
       {state.canSignOut && <>
         {['ready','no-workspaces','unavailable'].includes(state.status) && <Pressable accessibilityRole="button" style={styles.secondary} onPress={()=>void controller.current?.refresh()}>
@@ -70,5 +89,5 @@ const styles=StyleSheet.create({
   input:{minHeight:48,borderWidth:1,borderColor:'#4e6e70',borderRadius:8,padding:10,color:'#F1F6F4',fontSize:16,backgroundColor:'#0b191c'},
   primary:{minHeight:48,backgroundColor:'#9EF0D2',borderRadius:8,justifyContent:'center',alignItems:'center',padding:10},
   primaryText:{color:'#09231C',fontWeight:'700',fontSize:16},secondary:{minHeight:48,padding:12,borderWidth:1,borderColor:'#305154',borderRadius:8,gap:4},
-  result:{borderTopWidth:1,borderTopColor:'#305154',paddingTop:10,gap:5},
+  result:{borderTopWidth:1,borderTopColor:'#305154',paddingTop:10,gap:8},trip:{borderWidth:1,borderColor:'#305154',borderRadius:8,padding:10,gap:4},
 });

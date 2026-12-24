@@ -1,5 +1,6 @@
 // Session-only synthetic native preview. No SDK persistence, cookies, refresh token,
 // direct writes, signup, recovery or production configuration. Never log raw responses.
+import { matchVehicles, parseTripRows, TRIP_COLUMNS, TRIP_LIMIT, type TripSnapshot } from './trips.ts';
 type Environment = { enabled?: string; url?: string; key?: string };
 export type Config = Readonly<{ origin: string; key: string }>;
 export function nativeStagingConfig(env: Environment): Config | null {
@@ -25,11 +26,13 @@ const fail = (kind: Failure): never => { throw new AccessError(kind); };
 const jwt = /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/;
 const MAX_WORKSPACES = 50;
 const REQUEST_TIMEOUT_MS = 8000;
+const MAX_RESPONSE_LENGTH = 256 * 1024;
 const MAX_LOCAL_SESSION_SECONDS = 3600;
 type Membership = Readonly<{ id: string; role: Role }>;
 export type NativeProvider = {
   signIn(email: string, password: string): Promise<Session>;
   read(session: Session): Promise<readonly Workspace[]>;
+  readTrips(session: Session, workspace: Workspace, expectedWorkspaces: readonly Workspace[]): Promise<TripSnapshot>;
   signOut(session: Session): Promise<void>;
 };
 
@@ -62,7 +65,13 @@ export function createNativeProvider(config: Config, fetcher: typeof fetch = fet
         if (response.status === 401 || response.status === 403) return fail('session');
         if (!response.ok) return fail('temporary');
         if (empty) return null;
-        return await response.json() as unknown;
+        const length=response.headers.get('content-length');
+        if(length!==null&&(!/^\d+$/.test(length)||Number(length)>MAX_RESPONSE_LENGTH))return fail('temporary');
+        // React Native fetch may buffer the response itself. Bound parsed JSON
+        // and validated row counts; this is not a streaming byte-limit promise.
+        const raw=await response.text();
+        if(raw.length>MAX_RESPONSE_LENGTH)return fail('temporary');
+        return JSON.parse(raw) as unknown;
       })();
       const timeout = new Promise<never>((_, reject) => {
         timer = setTimeout(() => { controller.abort(); reject(new AccessError('temporary')); }, timeoutMs);
@@ -91,6 +100,12 @@ export function createNativeProvider(config: Config, fetcher: typeof fetch = fet
     }
     return rows.sort((a,b) => a.id.localeCompare(b.id));
   }
+  async function checkIdentity(session: Session) {
+    if (now() >= session.expiresAt) return fail('session');
+    const auth = await request('/auth/v1/user','GET',session.accessToken);
+    if (!object(auth) || !id(auth.id)) return fail('temporary');
+    if (auth.id !== session.actor) return fail('session');
+  }
   return {
     async signIn(email,password) {
       const response = await request('/auth/v1/token?grant_type=password','POST',undefined,{email,password},true);
@@ -105,10 +120,7 @@ export function createNativeProvider(config: Config, fetcher: typeof fetch = fet
     },
     async read(session) {
       // Local timing only limits display/session; the identity provider authenticates.
-      if (now() >= session.expiresAt) return fail('session');
-      const auth = await request('/auth/v1/user','GET',session.accessToken);
-      if (!object(auth) || !id(auth.id)) return fail('temporary');
-      if (auth.id !== session.actor) return fail('session');
+      await checkIdentity(session);
       const rows = await memberships(session);
       if (!rows.length) return [];
       const orgs = await request('/rest/v1/organizations'+params({
@@ -127,6 +139,30 @@ export function createNativeProvider(config: Config, fetcher: typeof fetch = fet
       if (now() >= session.expiresAt) return fail('session');
       return rows.map(r=>({id:r.id,name:names.get(r.id)!,role:r.role}));
     },
+    async readTrips(session,workspace,expectedWorkspaces) {
+      if(!id(workspace.id)||!role(workspace.role))return fail('changed');
+      await checkIdentity(session);
+      const before=await memberships(session);
+      const expected=expectedWorkspaces.map(row=>({id:row.id,role:row.role})).sort((a,b)=>a.id.localeCompare(b.id));
+      if(JSON.stringify(before)!==JSON.stringify(expected)||!before.some(row=>row.id===workspace.id&&row.role===workspace.role))return fail('changed');
+      const filters:Record<string,string>={select:TRIP_COLUMNS,organization_id:'eq.'+workspace.id,
+        order:'planned_start.desc,id.asc',limit:String(TRIP_LIMIT+1)};
+      if(workspace.role==='driver')filters.driver_id='eq.'+session.actor;
+      const value=await request('/rest/v1/trips'+params(filters),'GET',session.accessToken);
+      const trips=parseTripRows(value,workspace.id,session.actor,workspace.role);
+      if(!trips)return fail('temporary');
+      const ids=[...new Set(trips.map(row=>row.vehicleId))];
+      const vehicles=ids.length?await request('/rest/v1/vehicles'+params({
+        select:'organization_id,id,display_name',organization_id:'eq.'+workspace.id,
+        id:'in.('+ids.join(',')+')',limit:String(TRIP_LIMIT+1),
+      }),'GET',session.accessToken):[];
+      const result=matchVehicles(vehicles,workspace.id,trips);
+      if(!result)return fail('changed');
+      const fresh=await memberships(session);
+      if(JSON.stringify(fresh)!==JSON.stringify(before))return fail('changed');
+      if(now()>=session.expiresAt)return fail('session');
+      return result;
+    },
     async signOut(session) { await request('/auth/v1/logout?scope=local','POST',session.accessToken,undefined,false,true); },
   };
 }
@@ -135,6 +171,7 @@ export type NativeState = Readonly<{
   status: 'signed-out' | 'signing-in' | 'checking' | 'ready' | 'no-workspaces' | 'unavailable' | 'paused';
   workspaces: readonly Workspace[];
   selected?: Workspace;
+  trips?: TripSnapshot;
   message: string;
   canSignOut: boolean;
   recheckBy?: number;
@@ -150,8 +187,8 @@ export function createNativeSession(provider: NativeProvider, publish: (state:Na
   let session: Session | null=null;
   let selectedId: string | undefined;
   let state: NativeState=initialNativeState;
-  const show = (status:NativeState['status'],message:string,workspaces:readonly Workspace[]=[],selected?:Workspace) => {
-    state={status,message,workspaces,selected,canSignOut:session!==null || status==='signing-in',
+  const show = (status:NativeState['status'],message:string,workspaces:readonly Workspace[]=[],selected?:Workspace,trips?:TripSnapshot) => {
+    state={status,message,workspaces,selected,trips,canSignOut:session!==null || status==='signing-in',
       recheckBy:status==='ready'&&session?Math.min(session.expiresAt,now()+60_000):undefined};
     if(!closed) publish(state);
   };
@@ -184,8 +221,11 @@ export function createNativeSession(provider: NativeProvider, publish: (state:Na
       if (expired()) { clear(); show('signed-out','Session expired. Sign in again.'); return; }
       const selection=rows.find(r=>r.id===requested);
       selectedId=selection?.id;
+      const trips=selection?await provider.readTrips(snapshot,selection,rows):undefined;
+      if(!current(g)||session!==snapshot)return;
+      if(expired()){clear();show('signed-out','Session expired. Sign in again.');return;}
       if (!rows.length) show('no-workspaces','No active workspace access.',[]);
-      else show('ready',requested&&!selection?'Requested workspace is no longer available.':'Current workspace access checked.',rows,selection);
+      else show('ready',requested&&!selection?'Requested workspace is no longer available.':'Current workspace access checked.',rows,selection,trips);
     } catch(error) { handle(error,g); }
   }
   return {

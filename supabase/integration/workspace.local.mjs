@@ -365,6 +365,7 @@ try {
     await verifyNativeIdentity({
       apiOrigin:cfg.api.origin,anonKey:cfg.anon,
       accountA:{email:one.email,password:one.password},accountB:{email:two.email,password:two.password},
+      accountC:{email:three.email,password:three.password},tripIds:{ta,tb,tc,td,te,tf},
       alpha:{id:orgs[0],name:'Synthetic Alpha',role:'dispatcher'},
       beta:{id:orgs[1],name:'Synthetic Beta',role:'driver'},
       revokeA:()=>query(`update public.memberships set active=false where organization_id=${sqlId(orgs[0])} and user_id=${sqlId(one.id)};`),

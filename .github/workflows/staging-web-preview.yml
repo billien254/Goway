@@ -1,7 +1,7 @@
 name: Staging web preview
 on:
   push:
-    branches: [build/staging-trip-ui, build/routing-benchmark, build/pilot-trial, build/staging-trial-ui, build/fleet-fuel-summary, build/native-staging-identity, build/installable-web-pilot, build/static-fixture-export]
+    branches: [build/staging-trip-ui, build/routing-benchmark, build/pilot-trial, build/staging-trial-ui, build/fleet-fuel-summary, build/native-staging-identity, build/installable-web-pilot, build/static-fixture-export, build/native-trip-read]
 
 permissions:
   contents: read
@@ -43,7 +43,7 @@ jobs:
           GOWAY_TEST_TRIAL_DISABLED: '1'
         run: npm run test:e2e -w @goway/web -- -c playwright.staging.config.ts -g 'trial flag off'
       - name: Compile separate native staging bundles (no service access)
-        if: github.ref == 'refs/heads/build/native-staging-identity'
+        if: github.ref == 'refs/heads/build/native-staging-identity' || github.ref == 'refs/heads/build/native-trip-read'
         env:
           EXPO_NO_TELEMETRY: '1'
           EXPO_PUBLIC_GOWAY_NATIVE_STAGING: '1'

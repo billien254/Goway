@@ -1,6 +1,6 @@
 # Staging identity and workspace access
 
-The prototype is still a fixture-only app. An independent web endpoint, `GET /api/workspace?organizationId=<uuid>`, is now available for integration with an approved staging project. It is disabled without server configuration. The fixture experience has no sign-in; the separate invitation-only web preview is described below. Account management and native sign-in are not enabled.
+The prototype is still a fixture-only app. An independent web endpoint, `GET /api/workspace?organizationId=<uuid>`, is now available for integration with an approved staging project. It is disabled without server configuration. The fixture experience has no sign-in; the separate invitation-only web preview is described below. Account management and default native sign-in are not enabled; see the separate opt-in synthetic native preview below.
 
 ## Configuration and behavior
 
@@ -77,4 +77,4 @@ Separate server-only opt-in `GOWAY_STAGING_TRIAL=1` plus existing staging sign-i
 
 ## Separate native staging identity
 
-The default mobile fixture stays offline. The [opt-in native identity preview](NATIVE_STAGING_IDENTITY.md) uses an independently authenticated short-lived access token in memory, current role/name reads through PostgREST and RLS, fresh checks on resume/selection, and local sign-out without stored credentials. No browser cookies or persistent session, fleet write, trial UI or hosted verification is implied.
+The default mobile fixture stays offline. The [opt-in native identity preview](NATIVE_STAGING_IDENTITY.md) uses an independently authenticated short-lived access token in memory, current role/name and authorized fictional trip/vehicle reads through PostgREST and RLS, fresh checks on resume/selection, and local sign-out without stored credentials. No browser cookies or persistent session, fleet write, trial UI or hosted verification is implied.
