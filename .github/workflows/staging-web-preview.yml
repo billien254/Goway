@@ -1,7 +1,7 @@
 name: Staging web preview
 on:
   push:
-    branches: [build/staging-trip-ui, build/routing-benchmark, build/pilot-trial, build/staging-trial-ui, build/fleet-fuel-summary, build/native-staging-identity, build/installable-web-pilot]
+    branches: [build/staging-trip-ui, build/routing-benchmark, build/pilot-trial, build/staging-trial-ui, build/fleet-fuel-summary, build/native-staging-identity, build/installable-web-pilot, build/static-fixture-export]
 
 permissions:
   contents: read
@@ -50,5 +50,21 @@ jobs:
           EXPO_PUBLIC_GOWAY_SUPABASE_URL: 'https://nativefixture.supabase.co'
           EXPO_PUBLIC_GOWAY_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_fixture_native_only_000000'
         run: npm run build:mobile
+      - name: Build isolated fixture-only static artifact
+        if: github.ref == 'refs/heads/build/static-fixture-export'
+        env:
+          GOWAY_STAGING_SIGN_IN: '1'
+          GOWAY_SUPABASE_URL: 'https://forbidden-test.supabase.co'
+          NEXT_PUBLIC_GOWAY_STATIC_SENTINEL: 'static-export-secret-sentinel-000'
+        run: |
+          npm run build:static-pilot
+          (cd dist/goway-static-pilot && sha256sum -c ../goway-static-pilot.sha256)
+          if grep -R -l -E 'static-export-secret-sentinel-000|forbidden-test\.supabase\.co' dist/goway-static-pilot; then
+            echo "Unexpected synthetic environment sentinel in static assets"
+            exit 1
+          fi
+      - name: Exercise standalone static artifact on loopback (not hosted)
+        if: github.ref == 'refs/heads/build/static-fixture-export'
+        run: npm run test:static-pilot
       - name: Record scope
         run: printf '%s\n' 'Synthetic browser adapter and default demo tests passed. No hosted staging, live data or real Auth browser integration verified.' >> "$GITHUB_STEP_SUMMARY"

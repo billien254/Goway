@@ -21,6 +21,8 @@ npm run start -w @goway/web -- --hostname 127.0.0.1 --port 3110
 
 Open http://127.0.0.1:3110/ on that same computer. Loopback is a browser secure context for local checks; physical phones require a suitable HTTPS address. The browser tests check the manifest URL, JSON metadata, decoded icon dimensions, Chromium parsed manifest, disabled staging metadata, 360px layout, connection loss, offline reload failure, and reconnect. They do not exercise installed OS launch surfaces.
 
+For a local static-host test without the dynamic Next server, use the [separate static fixture artifact](STATIC_PILOT_DISTRIBUTION.md). It deliberately excludes account and API routes.
+
 ## Before distributing a link
 
 1. Approve a provider, purpose, audience, budget ceiling and HTTPS hostname. No active host, account, public beta or charges have been approved. The existing Next server includes dynamic staging routes; don't simply set a global static export. Keep staging flags off and do not attach real accounts, project credentials or records to the public fixture build. Confirm no auth forms or data are enabled on that deployment. Evaluate provider terms, free hard limits, build/runtime quotas, response headers and abuse handling; keep the preview clearly noncommercial/demo until approved and ready.

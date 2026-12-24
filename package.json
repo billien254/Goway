@@ -16,7 +16,10 @@
     "build:mobile": "npm run export -w @goway/mobile",
     "test:web": "npm run test:e2e -w @goway/web",
     "dev:web": "npm run dev -w @goway/web",
-    "dev:mobile": "npm run start -w @goway/mobile"
+    "dev:mobile": "npm run start -w @goway/mobile",
+    "build:static-pilot": "node scripts/build-static-pilot.mjs",
+    "test:static-pilot": "npm run test:e2e -w @goway/web -- -c playwright.static.config.ts",
+    "serve:static-pilot": "node scripts/serve-static-pilot.mjs"
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.6.3",
