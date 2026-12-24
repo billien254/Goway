@@ -22,7 +22,7 @@ async function review(page:Page){
   await expect(page.getByRole('heading',{name:'Recorded completion'})).toBeVisible();
   await expect(page.getByText('Duration: 15 min')).toBeVisible();
   await expect(page.getByText('Actual: 2026-12-19 23:55 EAT to 2026-12-20 00:10 EAT')).toBeVisible();
-  await expect(page.getByText('Distance: 120 km · Fuel: 12 L · Cost: KSh 2160.00')).toBeVisible();
+  await expect(page.getByText('Distance: 120 km · Consumed: 12 L · Trip-attributed cost: KSh 2160.00')).toBeVisible();
 }
 test('assigned driver records real disposable completion and replays after lost response',async({page})=>{
   test.skip(env.GOWAY_BROWSER_PHASE!=='record');
@@ -38,8 +38,8 @@ test('assigned driver records real disposable completion and replays after lost 
   await page.getByLabel('Actual start (Nairobi time, EAT)').fill('2026-12-19T23:55');
   await page.getByLabel('Actual end (Nairobi time, EAT)').fill('2026-12-20T00:10');
   await page.getByLabel('Distance (km, up to 2 decimals)').fill('120');
-  await page.getByLabel('Fuel (L, up to 3 decimals)').fill('12');
-  await page.getByLabel('Fuel cost (KSh, up to 2 decimals)').fill('2160.00');
+  await page.getByLabel('Fuel consumed (L, up to 3 decimals)').fill('12');
+  await page.getByLabel('Trip-attributed fuel cost (KSh, up to 2 decimals)').fill('2160.00');
   checkpoint('driver-first-save');
   const result=page.waitForResponse(r=>new URL(r.url()).pathname==='/staging/workspace'&&r.request().method()==='POST');
   await page.getByRole('button',{name:'Record completion'}).click();

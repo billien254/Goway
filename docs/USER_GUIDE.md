@@ -1,6 +1,6 @@
-# GoWay user guide — pilot edition 0.3
+# GoWay user guide — pilot edition 0.4
 
-Fixture review: 23 December 2026 (`94e70a6`); updated 24 December for the separately enabled staging web trip and trial workflows. This guide describes **the internal demonstration, not a released commercial app**. The same three experiences appear on web and in the Expo mobile preview. Use fictional records only. The engineering [Nairobi routing benchmark](ROUTING_BENCHMARK.md) is separate from the visible sample routes; live route planning and GPS navigation are not enabled. There are no live routes, GPS positions, road-condition updates, user accounts in the fixture screens, payments or real subscriptions.
+Fixture review: 23 December 2026 (`94e70a6`); updated 24 December for the separately enabled staging web trip and trial workflows and sample fleet fuel coverage. This guide describes **the internal demonstration, not a released commercial app**. The same three experiences appear on web and in the Expo mobile preview. Use fictional records only. The engineering [Nairobi routing benchmark](ROUTING_BENCHMARK.md) is separate from the visible sample routes; live route planning and GPS navigation are not enabled. There are no live routes, GPS positions, road-condition updates, user accounts in the fixture screens, payments or real subscriptions.
 
 ## 1. Open the preview
 
@@ -32,10 +32,11 @@ This ledger is read-only sample data; assignment, expense entry, trip editing, s
 ## 4. Commercial: inspect a fleet snapshot
 
 1. Select **Commercial** and locate **Vehicle movement**.
-2. Choose **GW-101 · Delivery van**. In the simulated snapshot it is Moving. Review its detail card: 12.0 L, KSh 2,160 total, 10.0 L/100 km and KSh 18.00/km (based on 120 km in the sample).
+2. Choose **GW-101 · Delivery van**. In the simulated snapshot it is Moving. Review its detail card: 12.0 L, KSh 2,160 attributed cost, 10.0 L/100 km and KSh 18.00/km (based on 120 km in the sample).
 3. Choose **GW-204 · Service pickup**. It is Idle in the snapshot; fuel data and rates are unavailable, rather than presumed zero.
 4. Choose **GW-309 · City courier**. It is Offline, last seen 2026-12-19 23:55 EAT. Its actual trip is 15 min; its zero-distance fuel and cost rates are **Unavailable**.
-5. Compare planned and actual time only when both durations are known. Missing data must not be interpreted as zero, a stopped vehicle, or a successful trip.
+5. Scroll to **Sample fuel and cost coverage**. Known distance is 150.00 km across three fictional rows; measured consumption and attributed costs each match 120.00 km (one of three rows, 80% of known distance). Rates are 10.0 L/100 km and KSh 18.00/km, not rates calculated over all 150 km. This snapshot includes an open trip and is not a complete fleet or completed-trip report. Unknown amounts and zero-distance records cannot dilute the rates.
+6. Compare planned and actual time only when both durations are known. Missing data must not be interpreted as zero, a stopped vehicle, or a successful trip.
 
 Moving and Idle describe recent sample motion. Offline means the sample reading is stale or invalid; it does not mean a vehicle is stationary. The web identifies a fixed simulated snapshot. Neither client ingests live telemetry.
 

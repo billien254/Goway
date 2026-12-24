@@ -1,7 +1,7 @@
 name: iOS pilot simulator smoke test
 on:
   push:
-    branches: [test/ios-pilot-smoke, test/integrated-native-pilot]
+    branches: [test/ios-pilot-smoke, test/integrated-native-pilot, build/fleet-fuel-summary]
 
 permissions:
   contents: read

@@ -1,6 +1,6 @@
-# GoWay fleet operations and administrator manual — pilot edition 0.3
+# GoWay fleet operations and administrator manual — pilot edition 0.4
 
-Fixture review: 23 December 2026 (`94e70a6`); updated 24 December for the separately enabled staging web trip and trial workflows. **This is an internal pilot runbook, not a production operating procedure.** The first sections explain the current interface; later sections identify procedures to implement and verify before commercial operation. Use synthetic users, vehicles, trips and fuel records only.
+Fixture review: 23 December 2026 (`94e70a6`); updated 24 December for the separately enabled staging web trip and trial workflows and sample fleet fuel coverage. **This is an internal pilot runbook, not a production operating procedure.** The first sections explain the current interface; later sections identify procedures to implement and verify before commercial operation. Use synthetic users, vehicles, trips and fuel records only.
 
 ## 1. Roles and boundaries
 
@@ -36,7 +36,9 @@ Use an internal, approved preview. Check that the sample-data notice is visible.
 | Missing measurements | Unavailable, not a zero reading | GW-204 fuel and fuel cost |
 | Zero distance | Rates unavailable | GW-309 |
 
-The future fleet reporting layer must disclose measurement coverage and exclude missing data from aggregates. Do not infer live fuel use, driver performance, or operational cost from these sample figures.
+The Commercial **Sample fuel and cost coverage** card reports known distance (150.00 km across three rows), then separately matches fuel consumption and attributed cost to usable distance (at least 0.01 km). Each has one eligible row out of three, 120.00 km/150.00 km (80% of known distance): 12.0 L / 120 km × 100 = 10.0 L/100 km and KSh 2,160 / 120 km = KSh 18.00/km. Matched quantities are not totals for all vehicles; all-missing amounts are unavailable, while measured zero is distinct. The card includes an open trip and is neither a dated completed-trip ledger nor a complete fleet report. A 40 L refill receipt for a 120 km trip does not demonstrate 40 L consumed or a trip-attributed fuel expense. Leave unknown consumption or cost blank; record purchases separately in a future approved workflow.
+
+For a future completion-day ledger, label the scope and period “Completed trips · Nairobi time.” Dec 20 EAT is [Dec 19 21:00 UTC, Dec 20 21:00 UTC); the 19 Dec 23:55 → 20 Dec 00:10 EAT trip counts once on Dec 20. Include the lower boundary and exclude the upper boundary, unfinished and unauthorized rows, independent of browser timezone. This is not shift-hours or receipt-day spending. Reject or explicitly disclose partial reads (the staging trip list caps at 50); a driver's role-limited list cannot represent a whole fleet. No report date filter or export exists now. Do not infer live fuel use, driver performance, or operational cost from these sample figures.
 
 ## 3. Invitation-only staging web
 
@@ -61,7 +63,7 @@ Test-user steps:
 The default remains off. Enable only after the approved synthetic staging setup and both migrations are verified; see [configuration](STAGING_IDENTITY.md#optional-trip-completion-preview). This is not available in the native preview or public demo.
 
 1. Sign in with the assigned staging identity; load and open its assigned workspace. Select **Load trips**, then choose an existing trip. Administrators and dispatchers may review organization trips; drivers may see only their own assignments.
-2. For an open trip enter actual start/end in **Nairobi time (EAT)**; e.g. 19 Dec 2026 23:55 to 20 Dec 00:10 is 15 minutes. Enter distance (km, up to 2 decimals), fuel (L, up to 3), cost (KSh, up to 2). Blank means unknown; zero is a measured value.
+2. For an open trip enter actual start/end in **Nairobi time (EAT)**; e.g. 19 Dec 2026 23:55 to 20 Dec 00:10 is 15 minutes. Enter distance (km, up to 2 decimals), trip-attributed consumed fuel (L, up to 3), and trip-attributed cost (KSh, up to 2), not refill receipt totals. Blank means unknown; zero is a measured value.
 3. Select **Record completion**. A confirmed save requires reopening/reloading the trip to review persisted measurements. Only one completion is permitted; existing values are locked and this preview cannot complete a trip with an existing sub-minute start. Subsequent corrections, assignment and creation are not implemented.
 4. If **Access check temporarily unavailable**, the new save was not attempted. Entries remain in the current form; select **Retry access and save** to recheck permissions. This is not an access denial. If a prior attempt was already unconfirmed, the fields remain frozen. If **Save not confirmed**, the record may already have committed. Retry the same frozen values or reload trips to review. If the values conflict, reload; do not try to overwrite. If access is denied, stop. Switching workspace discards the prior screen and its response; it does not undo a request that may have completed.
 5. Sign out and verify access again. Report only synthetic test evidence. This narrow workflow has not been deployed or verified against a hosted project and is not a live fleet ledger.

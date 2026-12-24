@@ -18,8 +18,8 @@ test('business and commercial show actual vs planned and missing fuel', async ({
   await expect(page.getByText('Actual duration: 75 min')).toBeVisible();
   await page.getByRole('button',{name:'Commercial',exact:true}).click();
   await expect(page.getByText('Offline',{exact:true})).toBeVisible();
-  await expect(page.getByText('10.0 L/100 km')).toBeVisible();
-  await expect(page.getByText('18.00 KSh/km')).toBeVisible();
+  await expect(page.getByRole('article',{name:'GW-101'}).getByText('10.0 L/100 km')).toBeVisible();
+  await expect(page.getByRole('article',{name:'GW-101'}).getByText('18.00 KSh/km')).toBeVisible();
   await page.getByRole('button',{name:/GW-204/}).click();
   await expect(page.getByText('75 min',{exact:true}).last()).toBeVisible();
   await expect(page.getByText('Unavailable',{exact:true})).toHaveCount(4);
@@ -35,4 +35,24 @@ test('overnight trip shows both Nairobi dates and an offline last-seen date', as
   await expect(courier).toContainText('Last seen 2026-12-19 23:55 EAT');
   await expect(courier).toContainText('Offline');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+});
+
+test('commercial snapshot reports independent matched denominators at phone width', async ({page}) => {
+  await page.setViewportSize({width: 360,height: 760});
+  await page.goto('/');
+  await page.getByRole('button',{name:'Commercial',exact:true}).click();
+  const summary = page.getByRole('article',{name:'Sample fuel and cost coverage'});
+  await expect(summary).toContainText('including an open trip. Not a completed-trip or fleet-wide report.');
+  await expect(summary).toContainText('Known distance: 150.00 km (3/3 rows).');
+  for (const name of ['Consumption','Attributed cost']) {
+    const metric = summary.getByRole('region',{name});
+    await expect(metric).toContainText('1/3 rows · 120.00 km matched · 80.0% of known distance');
+  }
+  await expect(summary.getByRole('region',{name:'Consumption'})).toContainText('10.0 L/100 km');
+  await expect(summary.getByRole('region',{name:'Attributed cost'})).toContainText('18.00 KSh/km');
+  await page.getByRole('button',{name:/GW-309/}).click();
+  await expect(summary).toContainText('10.0 L/100 km');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  await page.getByRole('button',{name:'Personal',exact:true}).click();
+  await expect(summary).toHaveCount(0);
 });

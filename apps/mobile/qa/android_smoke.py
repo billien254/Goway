@@ -101,7 +101,12 @@ def main():
     locate(r"GW-309 · Trip detail", direction="down")
     locate(r"Efficiency: Unavailable", direction="down")
     locate(r"Cost per kilometer: Unavailable", direction="down")
-    print("Passed: simulated banner, Personal mode reset, Business timing and overnight dates, Commercial fuel and dated offline vehicle.")
+    locate(r"Sample fuel and cost coverage", direction="down")
+    locate(r"Fuel coverage: 1/3 rows", direction="down")
+    locate(r"Matched fuel efficiency: 10\.0 L/100 km", direction="down")
+    locate(r"Cost coverage: 1/3 rows", direction="down")
+    locate(r"Matched fuel cost per km: 18\.00 KSh/km", direction="down")
+    print("Passed: simulated banner, Personal mode reset, Business timing and overnight dates, Commercial matched fuel/cost coverage and dated offline vehicle.")
 
 
 if __name__ == "__main__":
