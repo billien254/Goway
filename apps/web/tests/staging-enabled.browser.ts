@@ -8,6 +8,8 @@ test('sign in, load choices, reject revoked access and sign out using a syntheti
   expect(landing?.headers()['cache-control']).toContain('no-store');
   expect(landing?.headers()['x-frame-options']).toBe('DENY');
   await expect(page.locator('link[rel="manifest"]')).toHaveCount(0);
+  await page.getByText('Getting started with staging',{exact:true}).click();
+  await expect(page.getByText('Use the fictional email and password your administrator assigned.',{exact:false})).toBeVisible();
   await page.getByLabel('Staging email').fill('pilot@example.test');
   await page.getByLabel('Password').fill('wrong-fixture-password');
   await page.getByRole('button', { name: 'Sign in' }).click();
@@ -26,6 +28,8 @@ test('sign in, load choices, reject revoked access and sign out using a syntheti
   expect(session.every(cookie => cookie.httpOnly && cookie.secure && cookie.sameSite === 'Lax')).toBe(true);
   expect(await page.evaluate(() => document.cookie)).not.toContain('__Host-goway-stage-session');
 
+  await page.getByText('Workspace walkthrough',{exact:true}).click();
+  await expect(page.getByText('Choose Load my workspaces, select your authorized workspace',{exact:false})).toBeVisible();
   await page.getByRole('button', { name: 'Load my workspaces' }).click();
   await page.getByLabel('Workspace').selectOption({ label: 'Fixture Alpha' });
   await page.getByRole('button', { name: 'Open workspace' }).click();

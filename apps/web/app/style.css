@@ -39,3 +39,32 @@ footer{padding:1.6rem 0;color:var(--muted)}
 .install-help{margin-top:.7rem;max-width:42rem;color:var(--muted);font-size:.9rem}
 .install-help summary{cursor:pointer;color:var(--accent);font-weight:650;min-height:44px;padding:.55rem 0}
 .install-help p{margin:.25rem 0 .75rem}
+
+/* Fixture-only polished navigation and first-run visual system. */
+.pilot-bar{background:#0b191c;gap:12px;flex-wrap:wrap}.pilot-top-actions{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap}.guide-button{border-color:#5c9a87;color:var(--accent);font-weight:700;background:#10332c}
+.pilot-main{max-width:1240px}.pilot-hero{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);align-items:center;gap:1.25rem;padding:2rem 0 1.4rem;background:none}.hero-copy{min-width:0}.pilot-hero h1{font-size:clamp(2.8rem,6vw,4.8rem);letter-spacing:-.064em;line-height:.99}.hero-copy p{font-size:1.05rem}.hero-visual{min-width:0;padding:1.25rem;border-radius:1.6rem;border:1px solid #4c8577;background:radial-gradient(ellipse at 90% 0%,#478d7055 0,transparent 70%),linear-gradient(145deg,#162f2d,#102528);box-shadow:0 18px 48px #0004}.visual-kicker{display:block;font-size:.75rem;letter-spacing:.12em;color:var(--accent);font-weight:700}.live-dot{display:inline-block;width:8px;height:8px;background:var(--accent);border-radius:50%;margin-right:.4rem}.route-illustration{border-radius:1rem;margin:1rem 0;background:#091c2066;padding:8px}.route-illustration svg{width:100%;display:block}.route-illustration path{fill:none;stroke-linecap:round;stroke-linejoin:round}.route-ghost{stroke:#4c706e;stroke-width:2;opacity:.65}.route-line{stroke:#a9f4d6;stroke-width:5;stroke-dasharray:8 7}.route-illustration circle{fill:#9ef0d2;stroke:#173b38;stroke-width:3}.visual-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.4rem}.visual-stats div{padding:.7rem .5rem;background:#173632;border:1px solid #40726a80;border-radius:.7rem}.visual-stats b{display:block;font-size:1.4rem;color:var(--accent);letter-spacing:-.04em}.visual-stats span{display:block;font-size:.8rem;color:#d7efe7}.hero-visual small{display:block;margin-top:.8rem;color:var(--muted);font-size:.73rem}.pilot-main .switcher{padding:.3rem 0 1rem;gap:.6rem}.pilot-main .switcher button{flex:1;text-align:left;min-height:54px;border-radius:.9rem;display:flex;gap:.55rem;align-items:center;font-size:1rem}.experience-no{font-size:.73rem;opacity:.78;font-weight:750}.pilot-main .card{border-radius:1.35rem;background:linear-gradient(145deg,#142a2e,#102226);box-shadow:0 10px 24px #0003}.pilot-main .result{padding:1rem;background:#091c2066;border:1px solid var(--border);border-radius:.85rem}.pilot-main .result strong{font-size:1.25rem;color:var(--accent)}.pilot-guide{margin-bottom:1.4rem}.guide-grid{display:grid;gap:.8rem;grid-template-columns:repeat(3,minmax(0,1fr))}.guide-grid article{display:flex;flex-direction:column;min-width:0;padding:1rem;border:1px solid var(--border);border-radius:.95rem;background:#0c2022}.guide-grid article>span{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;color:var(--accent);background:#244b40;font-weight:800;margin-bottom:.7rem}.guide-grid article p{flex:1}.guide-grid button{color:var(--accent);font-weight:700}.pilot-guide details{margin-top:1rem;padding-top:.8rem;border-top:1px solid var(--border)}.pilot-guide summary{color:var(--accent);cursor:pointer;padding:.35rem 0;font-weight:650}.pilot-main .tile,.pilot-main .summary-grid section{border-radius:1rem;background:#0e2125}
+@media(max-width:770px){.pilot-hero,.guide-grid{grid-template-columns:1fr}.pilot-hero{padding:1.3rem 0 1rem}.hero-visual{display:none}.pilot-main .switcher button{justify-content:center}.pilot-main .card{border-radius:1.1rem}}
+@media(max-width:470px){.pilot-bar{padding:.65rem 1rem}.pilot-top-actions{gap:.4rem}.pilot-top-actions .badge{font-size:.68rem}.guide-button{font-size:.82rem;padding:.35rem .5rem}.pilot-main .switcher{gap:.35rem}.pilot-main .switcher button{font-size:.83rem;padding:.4rem .3rem;gap:.25rem}.experience-no{font-size:.65rem}.pilot-hero h1{font-size:2.9rem}}
+.stage-help{margin:.75rem 0 1rem;border:1px solid var(--border);border-radius:.85rem;background:#0d2022;padding:.8rem 1rem}.stage-help summary{color:var(--accent);font-weight:700;cursor:pointer;min-height:34px}.stage-help li{color:var(--muted);margin:.5rem 0}.stage-help ol{padding-left:1.25rem}
+/* Motion is an enhancement: no hidden content, no data collection, no forced scrolling. */
+.hero-visual{background:radial-gradient(circle at var(--glow-x,90%) var(--glow-y,0%),#70c4a35c 0,transparent 58%),linear-gradient(145deg,#162f2d,#102528)}
+@media(prefers-reduced-motion:no-preference){
+  html{scroll-behavior:smooth}
+  .pilot-main button,.pilot-bar button,.stage-shell button{transition:background-color .18s,border-color .18s,box-shadow .18s,transform .16s}
+  .pilot-main button:active,.pilot-bar button:active,.stage-shell button:active{transform:scale(.985)}
+  .view-flow,.pilot-guide,.stage-help[open] p,.stage-help[open] ol{animation:goway-enter .22s ease-out both}
+  .pilot-main .result{transition:background-color .18s,border-color .18s}
+  @keyframes goway-enter{from{opacity:.87;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+}
+@media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+  .pilot-main button:hover,.pilot-bar button:hover,.stage-shell button:hover{box-shadow:0 5px 18px #8af4d021;transform:translateY(-2px)}
+  .pilot-main .card{transition:border-color .22s,box-shadow .22s}
+  .pilot-main .card:hover{border-color:#5a9587;box-shadow:0 10px 30px #0004}
+}
+@supports(animation-timeline:view()){
+  @media(prefers-reduced-motion:no-preference){
+    .pilot-main .guide-grid article,.pilot-main .tile,.pilot-main .summary-grid section{animation:goway-reveal linear both;animation-timeline:view();animation-range:entry 0% entry 70%}
+    @keyframes goway-reveal{from{opacity:.9;transform:translateY(8px)}to{opacity:1;transform:none}}
+  }
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.pilot-main *, .pilot-bar *, .stage-shell *{animation:none!important;transition:none!important}}

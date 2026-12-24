@@ -7,6 +7,7 @@ import { createNativeProvider, createNativeSession, initialNativeState, type Con
 
 export function NativeStaging({config,completionEnabled=false}:{config:Config;completionEnabled?:boolean}) {
   const [state,setState]=useState<NativeState>(initialNativeState);
+  const [guideOpen,setGuideOpen]=useState(false);
   const [editing,setEditing]=useState<string|null>(null);
   const [email,setEmail]=useState(''),[password,setPassword]=useState('');
   const controller=useRef<ReturnType<typeof createNativeSession>|null>(null);
@@ -37,7 +38,14 @@ export function NativeStaging({config,completionEnabled=false}:{config:Config;co
       <Text style={styles.tag}>SYNTHETIC NATIVE STAGING</Text>
       <Text accessibilityRole="header" style={styles.heading}>Invitation-only workspace access</Text>
       <Text style={styles.body}>Fictional accounts only. Session stays in memory; sign in again after closing the app. No tracking, payments or account creation. {completionEnabled?'Synthetic trip completion enabled.':'Trip records are read-only.'}</Text>
-      {state.status==='signed-out' && <View style={styles.card}>
+      <Pressable accessibilityRole="button" accessibilityState={{expanded:guideOpen}} style={styles.secondary} onPress={()=>setGuideOpen(v=>!v)}><Text style={styles.ink}>{guideOpen?'Close workspace guide':'Getting started with staging'}</Text></Pressable>
+      {guideOpen && <View style={styles.card}><Text accessibilityRole="header" style={styles.heading}>Workspace walkthrough</Text>
+        <Text style={styles.body}>1. Sign in with the assigned fictional email and password. No public signup. The session is not saved on the device.</Text>
+        <Text style={styles.body}>2. Select an authorized workspace and inspect the records. A driver sees only assigned trips. Dates use Nairobi time; unavailable means unknown, not measured zero.</Text>
+        {completionEnabled && <Text style={styles.body}>3. Open the completion form for an authorized open trip. Enter EAT start and end, measured metrics and attributed cost. Leave unknown blank. If unconfirmed, retry exactly the same completion or inspect the record after refreshing. Never enter a second conflicting completion.</Text>}
+        <Text style={styles.body}>Refresh to recheck access, sign out when done. Backgrounding clears visible records; returning checks permission again. No actual tracking, payments or live fleet.</Text>
+      </View>}
+      {state.status==='signed-out'  && <View style={styles.card}>
         <Text style={styles.body}>Synthetic email</Text>
         <TextInput accessibilityLabel="Synthetic email" style={styles.input} value={email} onChangeText={setEmail}
           autoCapitalize="none" autoCorrect={false} autoComplete="off" textContentType="none" keyboardType="email-address" maxLength={254}/>

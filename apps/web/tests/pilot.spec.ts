@@ -56,3 +56,42 @@ test('commercial snapshot reports independent matched denominators at phone widt
   await page.getByRole('button',{name:'Personal',exact:true}).click();
   await expect(summary).toHaveCount(0);
 });
+
+test('first-run guide is accessible and launches each fictional experience', async ({page})=>{
+  for(const width of [360,1280]){
+    await page.setViewportSize({width,height:800});
+    await page.goto('/');
+    const guide=page.getByRole('button',{name:'Getting started',exact:true});
+    await expect(guide).toHaveAttribute('aria-expanded','false');
+    await guide.click();
+    await expect(page.getByRole('heading',{name:'Getting started with GoWay'})).toBeVisible();
+    await expect(page.getByText('Nothing here starts navigation, tracks you, sends a trip or changes a real fleet.',{exact:false})).toBeVisible();
+    await page.getByRole('button',{name:'Explore Business',exact:true}).click();
+    await expect(page.getByRole('heading',{name:'Business trip ledger'})).toBeVisible();
+    await expect(guide).toHaveAttribute('aria-expanded','false');
+    await guide.click();
+    await page.getByRole('button',{name:'Explore Commercial',exact:true}).click();
+    await expect(page.getByRole('heading',{name:'Vehicle movement'})).toBeVisible();
+    await guide.click();
+    await page.getByRole('button',{name:'Explore Personal',exact:true}).click();
+    await expect(page.getByRole('heading',{name:'Plan a sample route'})).toBeVisible();
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  }
+});
+
+test('pointer glow and page transitions respect reduced-motion settings',async({page})=>{
+  await page.setViewportSize({width:1280,height:800});
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.goto('/');
+  const visual=page.locator('.hero-visual');
+  await visual.hover({position:{x:30,y:30}});
+  await expect.poll(()=>visual.evaluate(el=>(el as HTMLElement).style.getPropertyValue('--glow-x'))).toMatch(/%$/);
+  await page.mouse.move(3,3);
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await visual.hover({position:{x:150,y:80}});
+  await expect.poll(()=>visual.evaluate(el=>(el as HTMLElement).style.getPropertyValue('--glow-x'))).toBe('');
+  await page.getByRole('button',{name:'Business',exact:true}).click();
+  await expect(page.getByRole('heading',{name:'Business trip ledger'})).toBeVisible();
+  expect(await page.locator('.view-flow').evaluate(el=>getComputedStyle(el).animationName)).toBe('none');
+  expect(await page.evaluate(()=>getComputedStyle(document.documentElement).scrollBehavior)).toBe('auto');
+});

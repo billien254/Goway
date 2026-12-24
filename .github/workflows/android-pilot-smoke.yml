@@ -1,7 +1,7 @@
 name: Android pilot emulator smoke test
 on:
   push:
-    branches: [test/android-pilot-smoke, test/integrated-native-pilot, build/fleet-fuel-summary, build/native-staging-identity, build/native-trip-read, build/native-trip-completion]
+    branches: [test/android-pilot-smoke, test/integrated-native-pilot, build/fleet-fuel-summary, build/native-staging-identity, build/native-trip-read, build/native-trip-completion, build/pilot-ui-guide]
 
 permissions:
   contents: read
@@ -19,6 +19,7 @@ jobs:
       CI: '1'
       EXPO_NO_TELEMETRY: '1'
       EXPO_PUBLIC_GOWAY_NATIVE_STAGING: '0'
+      EXPO_PUBLIC_GOWAY_NATIVE_TRIP_COMPLETION: '0'
       ANDROID_SERIAL: emulator-5554
       ANDROID_IMAGE: system-images;android-36;google_apis;x86_64
     steps:
