@@ -1,7 +1,7 @@
 name: iOS pilot simulator smoke test
 on:
   push:
-    branches: [test/ios-pilot-smoke, test/integrated-native-pilot, build/fleet-fuel-summary, build/native-staging-identity]
+    branches: [test/ios-pilot-smoke, test/integrated-native-pilot, build/fleet-fuel-summary, build/native-staging-identity, test/ios-readiness-preboot]
 
 permissions:
   contents: read
@@ -20,6 +20,7 @@ jobs:
       CI: '1'
       EXPO_NO_TELEMETRY: '1'
       EXPO_PUBLIC_GOWAY_NATIVE_STAGING: '0'
+      EXPO_PUBLIC_GOWAY_NATIVE_TRIP_COMPLETION: '0'
       COCOAPODS_DISABLE_STATS: 'true'
       MAESTRO_CLI_NO_ANALYTICS: '1'
     steps:
@@ -39,6 +40,13 @@ jobs:
           test "$(uname -m)" = arm64
           udid="$(xcrun simctl list -j | python3 apps/mobile/qa/ios_simulator.py select)"
           printf 'GOWAY_SIM_UDID=%s\n' "$udid" >> "$GITHUB_ENV"
+      - name: Verify readiness helper without invoking Simulator
+        run: python3 -m unittest discover -s apps/mobile/qa -p test_ios_readiness.py
+      - name: Preboot and verify selected simulator before compilation
+        timeout-minutes: 10
+        run: |
+          python3 apps/mobile/qa/ios_readiness.py preboot "$GOWAY_SIM_UDID"
+          printf '%s\n' 'Selected iPhone Simulator boot readiness passed before app build.' >> "$GITHUB_STEP_SUMMARY"
       - name: Install pinned app dependencies
         run: npm ci --no-audit --no-fund
       - name: Generate the disposable iOS project
@@ -62,18 +70,12 @@ jobs:
           app="$(python3 qa/ios_simulator.py inspect "$derived/Build/Products/Release-iphonesimulator")"
           printf 'GOWAY_SIM_APP=%s\n' "$app" >> "$GITHUB_ENV"
           printf '%s\n' 'iOS 27+ simulator app built with bundled JS and a compiled native launch storyboard.' >> "$GITHUB_STEP_SUMMARY"
-      - name: Install and cold launch without Metro
+      - name: Recheck boot readiness, install and cold launch without Metro
+        timeout-minutes: 7
         shell: bash
         run: |
-          xcrun simctl boot "$GOWAY_SIM_UDID"
-          python3 - <<'PY'
-          import os
-          import subprocess
-          subprocess.run(["xcrun", "simctl", "bootstatus", os.environ["GOWAY_SIM_UDID"], "-b"],
-                         check=True, timeout=180)
-          PY
-          xcrun simctl install "$GOWAY_SIM_UDID" "$GOWAY_SIM_APP"
-          xcrun simctl launch "$GOWAY_SIM_UDID" dev.goway.pilot
+          python3 apps/mobile/qa/ios_readiness.py install-launch "$GOWAY_SIM_UDID" "$GOWAY_SIM_APP"
+          printf '%s\n' 'Selected simulator remained ready, installed the fixture and cold launched without Metro.' >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with:
           distribution: temurin
@@ -114,5 +116,6 @@ jobs:
                   summary.write("- " + str(p.relative_to(app)) + "\n")
           PY
       - name: Shut down the simulator
+        timeout-minutes: 2
         if: always() && env.GOWAY_SIM_UDID != ''
-        run: xcrun simctl shutdown "$GOWAY_SIM_UDID" || true
+        run: python3 apps/mobile/qa/ios_readiness.py shutdown "$GOWAY_SIM_UDID"
