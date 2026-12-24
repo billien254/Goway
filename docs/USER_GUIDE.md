@@ -1,6 +1,6 @@
 # GoWay user guide — pilot edition 0.2
 
-Fixture review: 23 December 2026 (`94e70a6`); updated 24 December for the separately enabled staging web trip workflow. This guide describes **the internal demonstration, not a released commercial app**. The same three experiences appear on web and in the Expo mobile preview. Use fictional records only. There are no live routes, GPS positions, road-condition updates, user accounts in the fixture screens, payments or real subscriptions.
+Fixture review: 23 December 2026 (`94e70a6`); updated 24 December for the separately enabled staging web trip workflow. This guide describes **the internal demonstration, not a released commercial app**. The same three experiences appear on web and in the Expo mobile preview. Use fictional records only. The engineering [Nairobi routing benchmark](ROUTING_BENCHMARK.md) is separate from the visible sample routes; live route planning and GPS navigation are not enabled. There are no live routes, GPS positions, road-condition updates, user accounts in the fixture screens, payments or real subscriptions.
 
 ## 1. Open the preview
 

@@ -79,7 +79,7 @@ These are development checks, not physical-device certification, a signed distri
 ## Release roadmap
 
 1. Complete and verify tenant-scoped trip/fuel recording and staging authentication.
-2. Validate route-provider coverage, attribution and data handling in Kenya.
+2. Build on the [local Nairobi routing benchmark](docs/ROUTING_BENCHMARK.md) (car, pedestrian and beta motorcycle); validate real access/coverage, attribution and data handling before enabling a live provider.
 3. Prepare the one-month new-user trial and compliant payment options, including M-Pesa and PayPal; verify the requested Global Pays provider before integration.
 4. Finish physical-device QA, privacy and account deletion checks, signed builds and store submission preparation.
 

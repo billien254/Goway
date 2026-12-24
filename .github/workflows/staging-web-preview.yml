@@ -1,7 +1,7 @@
 name: Staging web preview
 on:
   push:
-    branches: [build/staging-trip-ui]
+    branches: [build/staging-trip-ui, build/routing-benchmark]
 
 permissions:
   contents: read

@@ -31,3 +31,5 @@ Developer: fixtures with a fixed clock, no external calls. Staging: isolated pro
 ## Requirement trace
 
 GW-01, GW-07: workspace/role checks and private-trip separation. GW-02, GW-09: typed routing and degraded behavior. GW-03, GW-10: provenance, expiry, moderation and provider review. GW-04–GW-06: timing, freshness and fuel rules. GW-08: later opt-in sharing with expiry and revocation, not a pilot implementation claim. A-01–A-08 remain release evidence requirements in the product specification.
+
+The [local routing benchmark](ROUTING_BENCHMARK.md) implements a separate provider-neutral development boundary and measured public-waypoint Valhalla adapter. It is deliberately not exposed by the planned route API or default fixture UI; approved data handling, hosting, basemap and field gates must precede any live service.
