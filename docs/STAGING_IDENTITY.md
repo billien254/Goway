@@ -77,4 +77,4 @@ Separate server-only opt-in `GOWAY_STAGING_TRIAL=1` plus existing staging sign-i
 
 ## Separate native staging identity
 
-The default mobile fixture stays offline. The [opt-in native identity preview](NATIVE_STAGING_IDENTITY.md) uses an independently authenticated short-lived access token in memory, current role/name and authorized fictional trip/vehicle reads through PostgREST and RLS, fresh checks on resume/selection, and local sign-out without stored credentials. No browser cookies or persistent session, fleet write, trial UI or hosted verification is implied.
+The default mobile fixture stays offline. The [opt-in native identity preview](NATIVE_STAGING_IDENTITY.md) uses an independently authenticated short-lived access token in memory, current role/name and authorized fictional trip/vehicle reads through PostgREST and RLS, fresh checks on resume/selection, and local sign-out without stored credentials. The optional second build flag enables only synthetic first-write-only trip completion via the existing RPC; it remains off by default. No browser cookies, persistent session, production write, trial UI or hosted verification is implied.

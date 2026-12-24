@@ -27,7 +27,7 @@ function metric(v:unknown,max:number,digits:number): number|null|undefined {
 }
 export const TRIP_LIMIT=50;
 export const TRIP_COLUMNS='organization_id,id,vehicle_id,driver_id,planned_start,planned_end,actual_start,actual_end,distance_km,fuel_liters,fuel_cost_kes_cents';
-type TripFields=Readonly<{id:string;vehicleId:string;plannedStart:number;plannedEnd:number;actualStart:number|null;actualEnd:number|null;actualMinutes:number|null;distanceKm:number|null;liters:number|null;costCents:number|null}>;
+type TripFields=Readonly<{id:string;vehicleId:string;plannedStart:number;plannedEnd:number;actualStart:number|null;actualEnd:number|null;actualStartMinuteAligned:boolean;actualMinutes:number|null;distanceKm:number|null;liters:number|null;costCents:number|null}>;
 export type NativeTrip=Readonly<Omit<TripFields,'vehicleId'>&{vehicleName:string}>;
 export type TripSnapshot=Readonly<{rows:readonly NativeTrip[];limited:boolean}>;
 export function parseTripRows(value:unknown,organizationId:string,actor:string,role:'admin'|'dispatcher'|'driver'):readonly TripFields[]|null {
@@ -42,7 +42,7 @@ export function parseTripRows(value:unknown,organizationId:string,actor:string,r
        (actualEnd!==null&&(actualStart===null||actualEnd.micros<actualStart.micros))||distanceKm===undefined||liters===undefined||costCents===undefined)return null;
     seen.add(row.id);
     rows.push({id:row.id,vehicleId:row.vehicle_id,plannedStart:plannedStart.ms,plannedEnd:plannedEnd.ms,
-      actualStart:actualStart?.ms??null,actualEnd:actualEnd?.ms??null,
+      actualStart:actualStart?.ms??null,actualEnd:actualEnd?.ms??null,actualStartMinuteAligned:actualStart===null||actualStart.micros%60_000_000===0,
       actualMinutes:actualStart&&actualEnd?Math.floor((actualEnd.micros-actualStart.micros)/60_000_000):null,distanceKm,liters,costCents});
   }
   return rows;
