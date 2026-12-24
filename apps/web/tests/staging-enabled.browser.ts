@@ -104,6 +104,8 @@ for (const accepted of [true, false]) {
       await page.getByRole('button', { name: 'Open workspace' }).click();
       await expect(page.getByRole('heading', { name: 'Fixture Alpha' })).toBeVisible();
       await expect(page.getByText('Workspace role: driver')).toBeVisible();
+      await page.getByRole('button', { name: 'Load trips' }).click();
+      await expect(page.getByRole('combobox', { name: 'Trip', exact: true })).toBeVisible();
     } else {
       await expect(page.getByRole('status')).toHaveText('Sign in again before opening a workspace.');
       await expect(page.getByLabel('Workspace')).toHaveCount(0);
@@ -114,3 +116,43 @@ for (const accepted of [true, false]) {
     }
   });
 }
+
+test.describe('trip completion', () => {
+  test.use({ timezoneId: process.env.GOWAY_TEST_BROWSER_TZ ?? 'America/Los_Angeles' });
+  test('staging records a Nairobi overnight trip, freezes ambiguous save and retries exactly', async ({ page }) => {
+    await page.goto('/staging');
+    await page.getByLabel('Staging email').fill('pilot@example.test');
+    await page.getByLabel('Password').fill('fixture-only-password');
+    await page.getByRole('button', { name: 'Sign in' }).click();
+    await expect(page).toHaveURL(/\/staging\/workspace$/);
+    await page.getByRole('button', { name: 'Load my workspaces' }).click();
+    await page.getByLabel('Workspace').selectOption({ label: 'Fixture Alpha' });
+    await page.getByRole('button', { name: 'Open workspace' }).click();
+    await page.getByRole('button', { name: 'Load trips' }).click();
+    await page.getByRole('combobox', { name: 'Trip', exact: true }).selectOption('1ac32a9f-6ad0-42e1-a429-672954d67c00');
+    await page.getByLabel('Actual start (Nairobi time, EAT)').fill('2026-12-19T23:55');
+    await page.getByLabel('Actual end (Nairobi time, EAT)').fill('2026-12-20T00:10');
+    await page.getByLabel('Distance (km, up to 2 decimals)').fill('120');
+    await page.getByLabel('Fuel (L, up to 3 decimals)').fill('12');
+    await page.getByLabel('Fuel cost (KSh, up to 2 decimals)').fill('2160.00');
+    const response = page.waitForResponse(r => new URL(r.url()).pathname === '/staging/workspace' && r.request().method() === 'POST');
+    await page.getByRole('button', { name: 'Record completion' }).click();
+    expect((await response).headers()['cache-control']).toContain('no-store');
+    await expect(page.getByText('Save not confirmed.', { exact: false })).toBeVisible();
+    await expect(page.getByLabel('Fuel cost (KSh, up to 2 decimals)')).toHaveValue('2160.00');
+    await expect(page.getByLabel('Actual end (Nairobi time, EAT)')).not.toBeEditable();
+    await expect(page.getByText('private-fixture-provider-detail')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Retry same completion' }).click();
+    await expect(page.getByText('Completion confirmed.', { exact: false })).toBeVisible();
+    await page.getByRole('button', { name: 'Reload trips' }).click();
+    await page.getByRole('combobox', { name: 'Trip', exact: true }).selectOption('1ac32a9f-6ad0-42e1-a429-672954d67c00');
+    await expect(page.getByRole('heading', { name: 'Recorded completion' })).toBeVisible();
+    await expect(page.getByText('Duration: 15 min')).toBeVisible();
+    await expect(page.getByText('Distance: 120 km · Fuel: 12 L · Cost: KSh 2160.00')).toBeVisible();
+    await page.getByLabel('Workspace').selectOption({ label: 'Fixture Beta' });
+    await expect(page.getByRole('heading', { name: 'Recorded completion' })).toHaveCount(0);
+    await page.getByRole('button', { name: 'Open workspace' }).click();
+    await expect(page.getByText('This workspace is not available to your account.')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Load trips' })).toHaveCount(0);
+  });
+});

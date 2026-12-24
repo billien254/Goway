@@ -1,6 +1,6 @@
-# GoWay user guide — pilot edition 0.1
+# GoWay user guide — pilot edition 0.2
 
-Reviewed against the 23 December 2026 fixture candidate (`94e70a6`). This guide describes **the internal demonstration, not a released commercial app**. The same three experiences appear on web and in the Expo mobile preview. Use fictional records only. There are no live routes, GPS positions, road-condition updates, user accounts in the fixture screens, payments or real subscriptions.
+Fixture review: 23 December 2026 (`94e70a6`); updated 24 December for the separately enabled staging web trip workflow. This guide describes **the internal demonstration, not a released commercial app**. The same three experiences appear on web and in the Expo mobile preview. Use fictional records only. There are no live routes, GPS positions, road-condition updates, user accounts in the fixture screens, payments or real subscriptions.
 
 ## 1. Open the preview
 
@@ -43,7 +43,7 @@ Moving and Idle describe recent sample motion. Offline means the sample reading 
 
 - The fixture preview is free to explore. There is no sign-up, renewal, upgrade, payment method, cancellation or trial clock in it.
 - One month of free trial access for eligible new users is planned for the commercial product. Pricing, eligibility, checkout, renewal terms and payment providers have not been finalized. No payment is collected in this preview.
-- A separate invitation-only **web** staging sign-in can be enabled by an administrator for approved synthetic accounts only. It does not enable real fleet data. See the [operations manual](OPERATIONS_MANUAL.md#3-invitation-only-staging-web).
+- A separate invitation-only **web** staging sign-in can be enabled by an administrator for approved synthetic accounts only. It does not enable real fleet data. A separate optional synthetic trip completion form in web staging is described in the [operations manual](OPERATIONS_MANUAL.md#optional-fictional-trip-recording-web-staging-only). It is not available in the default fixture or mobile app.
 - Do not enter names, vehicle registrations, locations, payment data or company records into a demonstration. Use an approved test account only. Public sign-up, native sign-in, account deletion and privacy request workflows are not enabled yet.
 
 ## 6. Troubleshooting
@@ -54,7 +54,7 @@ Moving and Idle describe recent sample motion. Offline means the sample reading 
 | An estimate disappeared | Changing the route choices intentionally clears the previous result. Select Show sample route again. |
 | Offline vehicle or Unavailable fuel/duration | Treat it as incomplete information, not zero or proof that a vehicle stopped. |
 | Staging sign-in not enabled | Return to the fixture demo. Ask the authorized staging administrator about access rather than creating an account. |
-| Unexpected device permission screen | Do not grant unexpected permissions just to complete the demo. Record the permission name if visible and report the device/OS. The 16 KB Android first-launch check remains open. |
+| Unexpected device permission screen | Do not grant unexpected permissions just to complete the demo. Record the permission name if visible and report the device/OS. See the [Android preview evidence](ANDROID_16K_PREFLIGHT.md); physical-device and final store-signed checks remain open. |
 | App cannot open or controls are unreadable | Note the screen and app build identifier, device/OS and reproduction steps. Do not include names, credentials or location information in the report. |
 
 Give issues to the person who provided the test build. A public support address, incident process and privacy-request service must be established before launch. For current technical limits, see [release readiness](RELEASE_READINESS.md).

@@ -1,5 +1,6 @@
 'use client';
 import { useActionState, useState } from 'react';
+import { TripForms } from './trip-forms';
 import { listWorkspaces, selectWorkspace, signIn, signOut } from './workspace/actions';
 
 export function SignInForm() {
@@ -12,27 +13,30 @@ export function SignInForm() {
   </form>;
 }
 
-function WorkspaceSelection({ choices }: { choices: { id: string; name: string }[] }) {
+function WorkspaceSelection({ choices, tripRecording }: { choices: { id: string; name: string }[]; tripRecording: boolean }) {
   const [selected, select, selecting] = useActionState(selectWorkspace, {});
+  const [chosen, setChosen] = useState('');
+  const [opened, setOpened] = useState(false);
+  const [generation, setGeneration] = useState(0);
   return <>
-    <form action={select} className="stage-form">
-      <label>Workspace<select required defaultValue="" name="organizationId">
+    <form action={select} onSubmit={() => { setOpened(true); setGeneration(n => n + 1); }} className="stage-form">
+      <label>Workspace<select required value={chosen} disabled={selecting} onChange={e => { setOpened(false); setChosen(e.target.value); }} name="organizationId">
         <option value="" disabled>Choose a workspace</option>
         {choices.map(org => <option key={org.id} value={org.id}>{org.name}</option>)}
       </select></label>
       <button className="primary" disabled={selecting}>{selecting ? 'Checking access…' : 'Open workspace'}</button>
     </form>
     <div aria-live="polite">
-      {!selecting && selected.workspace && <section className="result">
+      {opened && !selecting && selected.workspace && selected.workspace.id === chosen && <section className="result">
         <h2>{selected.workspace.name}</h2><p>Workspace role: {selected.workspace.role}</p>
-        <p>Fleet data is not enabled in this preview.</p>
+        {tripRecording ? <TripForms key={generation + ":" + selected.workspace.id} organizationId={selected.workspace.id} /> : <p>Fleet data is not enabled in this preview.</p>}
       </section>}
-      {!selecting && selected.message && <p>{selected.message}</p>}
+      {opened && !selecting && selected.message && <p>{selected.message}</p>}
     </div>
   </>;
 }
 
-export function WorkspaceForms() {
+export function WorkspaceForms({ tripRecording }: { tripRecording: boolean }) {
   const [list, load, loading] = useActionState(listWorkspaces, {});
   const [exit, leave, leaving] = useActionState(signOut, {});
   const [generation, setGeneration] = useState(0);
@@ -42,7 +46,7 @@ export function WorkspaceForms() {
     </form>
     {list.message && <p role="status">{list.message}</p>}
     {list.choices?.length === 0 && <p role="status">No active workspaces are assigned to this account.</p>}
-    {!loading && !leaving && !!list.choices?.length && <WorkspaceSelection key={generation} choices={list.choices} />}
+    {!loading && !leaving && !!list.choices?.length && <WorkspaceSelection key={generation} choices={list.choices} tripRecording={tripRecording} />}
     <form action={leave} className="stage-form"><button disabled={leaving}>{leaving ? 'Signing out…' : 'Sign out'}</button></form>
     {exit.message && <p role="status">{exit.message}</p>}
   </>;

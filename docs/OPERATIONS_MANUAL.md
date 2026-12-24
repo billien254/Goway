@@ -1,6 +1,6 @@
-# GoWay fleet operations and administrator manual — pilot edition 0.1
+# GoWay fleet operations and administrator manual — pilot edition 0.2
 
-Reviewed against the 23 December 2026 fixture candidate (`94e70a6`). **This is an internal pilot runbook, not a production operating procedure.** The first sections explain the current interface; later sections identify procedures to implement and verify before commercial operation. Use synthetic users, vehicles, trips and fuel records only.
+Fixture review: 23 December 2026 (`94e70a6`); updated 24 December for the separately enabled staging web trip workflow. **This is an internal pilot runbook, not a production operating procedure.** The first sections explain the current interface; later sections identify procedures to implement and verify before commercial operation. Use synthetic users, vehicles, trips and fuel records only.
 
 ## 1. Roles and boundaries
 
@@ -15,7 +15,7 @@ The fixture screens are not authenticated workspaces. The disposable database mi
 | Driver | Active own membership, own trips and vehicles associated with those trips | Enter trip events/fuel, location upload, assign vehicles or other drivers |
 | Anonymous, inactive or unrelated user | No protected fleet rows | All protected operations |
 
-Source: [read-foundation migration](../supabase/migrations/202612200001_fleet_read_foundation.sql) and [data model](DATA_MODEL.md). All client mutations are denied. The staging web preview currently displays the organization and role only; it does not expose fleet records.
+Source: [read-foundation migration](../supabase/migrations/202612200001_fleet_read_foundation.sql) and [data model](DATA_MODEL.md). Direct client table mutations remain denied. A separate opt-in staging web workflow can record an existing assigned fictional trip through the [scoped completion RPC](../supabase/migrations/202612230002_record_trip_completion.sql); the default fixture screens remain read-only.
 
 ## 2. Demonstration walkthrough for a fleet operator
 
@@ -45,7 +45,7 @@ The future fleet reporting layer must disclose measurement coverage and exclude 
 Administrator preparation (before issuing any account):
 
 1. Confirm approved staging project and exact HTTPS origin; use disposable organizations and individually assigned synthetic accounts. Keep credentials out of GitHub, screenshots and chat.
-2. Apply reviewed migration and complete isolation, revocation, cookie/refresh, gateway and rate-limit checks. Staging must be separate from the fixture demo and any future production data.
+2. Apply both reviewed migrations and complete isolation, revocation, cookie/refresh, gateway and rate-limit checks. Staging must be separate from the fixture demo and any future production data.
 3. Verify assignments against the intended organization and role; do not use service-role credentials in clients. Provide the approved staging URL and assigned test account securely.
 
 Test-user steps:
@@ -55,6 +55,16 @@ Test-user steps:
 3. Under **Choose a workspace**, select **Load my workspaces**. Choose an assigned Workspace, then **Open workspace**. Confirm the organization and **Workspace role** match the expected test assignment. The page says fleet data is not enabled.
 4. If no active workspaces are listed, have the staging administrator verify the test assignment. Do not bypass permissions or reuse another user's identity. If access is denied on rechecking a workspace, stop.
 5. Select **Sign out** and verify protected access is denied. If the app reports it could not confirm remote session revocation, record that condition; sign-out from the browser is not proof that every previously issued session token was invalidated. Never copy a token to a support report.
+
+### Optional fictional trip recording (web staging only)
+
+The default remains off. Enable only after the approved synthetic staging setup and both migrations are verified; see [configuration](STAGING_IDENTITY.md#optional-trip-completion-preview). This is not available in the native preview or public demo.
+
+1. Sign in with the assigned staging identity; load and open its assigned workspace. Select **Load trips**, then choose an existing trip. Administrators and dispatchers may review organization trips; drivers may see only their own assignments.
+2. For an open trip enter actual start/end in **Nairobi time (EAT)**; e.g. 19 Dec 2026 23:55 to 20 Dec 00:10 is 15 minutes. Enter distance (km, up to 2 decimals), fuel (L, up to 3), cost (KSh, up to 2). Blank means unknown; zero is a measured value.
+3. Select **Record completion**. A confirmed save requires reopening/reloading the trip to review persisted measurements. Only one completion is permitted; existing values are locked and this preview cannot complete a trip with an existing sub-minute start. Subsequent corrections, assignment and creation are not implemented.
+4. If **Save not confirmed**, the record may already have committed. Retry the same frozen values or reload trips to review. If the values conflict, reload; do not try to overwrite. If access is denied, stop. Switching workspace discards the prior screen and its response; it does not undo a request that may have completed.
+5. Sign out and verify access again. Report only synthetic test evidence. This narrow workflow has not been deployed or verified against a hosted project and is not a live fleet ledger.
 
 Password rejection, throttling and temporary service failures have different safe notices. Wait after a throttling notice; retry later after a service failure. The fixture app has no account recovery or registration flow.
 

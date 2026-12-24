@@ -58,3 +58,11 @@ Follow the [Android 16 KB preflight and final AAB/ARM64 device gate](ANDROID_16K
 ### Before live Kenyan fleet data
 
 - [ ] Complete the [Kenya real-data readiness gate](KE_REAL_DATA_GATE.md) for the actual operator and collection scope. Confirm assessment and filing timing, any Kenyan serving-copy requirement, and hosting/transfer safeguards before scheduling live collection. Synthetic QA remains separate.
+
+## Candidate walkthrough and future review access (credential-free plan)
+
+Run on the exact reviewed candidate, documenting SHA, device/OS, local or approved hosted endpoint, expected and observed results. The current fixture is not a signed review environment.
+
+- Personal: select driving, plan the fictional Westlands–Upper Hill route, inspect estimate and warning provenance, change mode and confirm route resets. Business: inspect the 15-minute overnight fixture. Commercial: inspect GW-101 fuel rates and GW-309 dated Offline reading.
+- Once authorized web staging is available, use separate least-privilege fictional dispatcher and driver accounts. Open the assigned organization, review a fictional open trip, record one completion under the permitted role, reload, and verify isolation and persisted measurements. Repeat using a second assigned trip; use distinct fixture identities for destructive deletion tests once deletion exists. Never use a master login or customer data.
+- For the actual signed mobile candidate, verify working backend and included features on clean install using the exact reviewer instructions, including a non-Kenyan network context and repeatable state; current native sign-in is not implemented. [Google Play review access](https://support.google.com/googleplay/android-developer/answer/15748846?hl=en) requires reusable access irrespective of reviewer location and free review of restricted features; [Apple App Review guideline 2.1](https://developer.apple.com/app-store/review/guidelines/#app-completeness) requires working backend and demo account details or prior approval for an appropriate full demo mode. Include role-specific details privately in the authorized console fields, not source, screenshots or binaries. No review credentials or accounts have been created.
