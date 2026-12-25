@@ -1,11 +1,13 @@
 'use client';
 
-import { useState, type PointerEvent } from 'react';
+import { useLayoutEffect, useRef, useState, type PointerEvent } from 'react';
 import { PilotInstall } from './PilotInstall';
 import { DEMO_NOW, elapsedMinutes, findRoute, fleet, fleetStatus, fleetFuelSummary, formatFuelCoverage, formatMetric, formatNairobi, fuelMetrics, modes, places, roadReport, type Place, type TravelMode } from '@goway/domain';
 
 const summary = fleetFuelSummary(fleet);
 const views = ['Personal', 'Business', 'Commercial'] as const;
+type Experience = typeof views[number];
+const experienceHeadings: Record<Experience,string> = {Personal:'personal-heading', Business:'business-heading', Commercial:'fleet-heading'};
 function moveGlow(event: PointerEvent<HTMLDivElement>) {
   if(event.pointerType !== 'mouse' || !window.matchMedia('(pointer: fine) and (prefers-reduced-motion: no-preference)').matches) return;
   const box=event.currentTarget.getBoundingClientRect();
@@ -21,19 +23,35 @@ function resetGlow(event: PointerEvent<HTMLDivElement>) {
 
 export default function Pilot() {
   const [guideOpen,setGuideOpen] = useState(false);
-  const [view, setView] = useState<typeof views[number]>('Personal');
+  const [view, setView] = useState<Experience>('Personal');
   const [origin, setOrigin] = useState<Place>('Westlands');
   const [destination, setDestination] = useState<Place>('Upper Hill');
   const [mode, setMode] = useState<TravelMode>('Driving');
   const [result, setResult] = useState<ReturnType<typeof findRoute> | null>(null);
   const [selected, setSelected] = useState(fleet[0]?.id ?? '');
+  // Focus only after an explicit guide action, once its destination has mounted.
+  const pendingFocus = useRef<string | null>(null);
+  useLayoutEffect(() => {
+    const id = pendingFocus.current;
+    pendingFocus.current = null;
+    if (id) document.getElementById(id)?.focus();
+  }, [guideOpen, view]);
+  function toggleGuide() {
+    pendingFocus.current = guideOpen ? 'pilot-guide-toggle' : 'pilot-guide-heading';
+    setGuideOpen(!guideOpen);
+  }
+  function explore(value: Experience) {
+    pendingFocus.current = experienceHeadings[value];
+    setView(value);
+    setGuideOpen(false);
+  }
   const vehicle = fleet.find(v => v.id === selected);
   const fuel = vehicle ? fuelMetrics(vehicle.distanceKm, vehicle.liters, vehicle.costKes) : null;
 
   return <>
     <header className="bar pilot-bar">
       <a href="/" className="wordmark"><span className="mark" aria-hidden="true">◇</span>GoWay</a>
-      <div className="pilot-top-actions"><strong className="badge">Simulated pilot</strong><button type="button" className="guide-button" aria-expanded={guideOpen} aria-controls="pilot-guide" onClick={()=>setGuideOpen(v=>!v)}>{guideOpen?'Close guide':'Getting started'}</button></div>
+      <div className="pilot-top-actions"><strong className="badge">Simulated pilot</strong><button type="button" id="pilot-guide-toggle" className="guide-button" aria-expanded={guideOpen} aria-controls="pilot-guide" onClick={toggleGuide}>{guideOpen?'Close guide':'Getting started'}</button></div>
     </header>
     <main className="pilot-main">
       <section className="hero pilot-hero">
@@ -52,21 +70,22 @@ export default function Pilot() {
         </div>
       </section>
       {guideOpen && <section id="pilot-guide" className="card pilot-guide" aria-labelledby="pilot-guide-heading">
-        <div className="label">YOUR FIRST FEW MINUTES</div><h2 id="pilot-guide-heading">Getting started with GoWay</h2>
+        <div className="label">YOUR FIRST FEW MINUTES</div><h2 id="pilot-guide-heading" tabIndex={-1}>Getting started with GoWay</h2>
         <p>Explore the three fictional experiences. Nothing here starts navigation, tracks you, sends a trip or changes a real fleet.</p>
         <div className="guide-grid">
-          <article><span>01</span><h3>Personal · plan a journey</h3><p>Choose a starting point, destination and travel mode, then select Show sample route. Estimates are illustrative; if a mode is unavailable, choose another supported sample. Read road report warnings as unverified.</p><button type="button" onClick={()=>{setView('Personal');setGuideOpen(false)}}>Explore Personal</button></article>
-          <article><span>02</span><h3>Business · review a trip</h3><p>Open Business to compare planned and actual time, distance, and the Nairobi dates. This is read-only fiction; use the authorized staging experience only when separately enabled.</p><button type="button" onClick={()=>{setView('Business');setGuideOpen(false)}}>Explore Business</button></article>
-          <article><span>03</span><h3>Commercial · review vehicles</h3><p>Choose a vehicle to inspect last-seen status, elapsed time and fuel metrics. Offline means the snapshot is stale, not that a vehicle stopped. Unknown measurements remain unavailable.</p><button type="button" onClick={()=>{setView('Commercial');setGuideOpen(false)}}>Explore Commercial</button></article>
+          <article><span>01</span><h3>Personal · plan a journey</h3><p>Choose a starting point, destination and travel mode, then select Show sample route. Estimates are illustrative; if a mode is unavailable, choose another supported sample. Read road report warnings as unverified.</p><button type="button" onClick={()=>explore('Personal')}>Explore Personal</button></article>
+          <article><span>02</span><h3>Business · review a trip</h3><p>Open Business to compare planned and actual time, distance, and the Nairobi dates. This is read-only fiction; use the authorized staging experience only when separately enabled.</p><button type="button" onClick={()=>explore('Business')}>Explore Business</button></article>
+          <article><span>03</span><h3>Commercial · review vehicles</h3><p>Choose a vehicle to inspect last-seen status, elapsed time and fuel metrics. Offline means the snapshot is stale, not that a vehicle stopped. Unknown measurements remain unavailable.</p><button type="button" onClick={()=>explore('Commercial')}>Explore Commercial</button></article>
         </div>
         <details><summary>Connection and privacy</summary><p>The web pilot needs a connection to open or refresh. The loaded sample can be explored without a connection, but it does not cache navigation or collect your location. Install instructions are below the hero. No real account or payment is needed for this fictional preview.</p></details>
+        <button type="button" className="guide-return" onClick={toggleGuide}>Close guide and return</button>
       </section>}
       <nav aria-label="GoWay experiences" className="switcher">
-        {views.map((value,i) => <button key={value} type="button" aria-pressed={view === value} onClick={() => setView(value)}><span aria-hidden="true" className="experience-no">0{i+1}</span>{value}</button>)}
+        {views.map((value,i) => <button key={value} id={'experience-'+value.toLowerCase()} type="button" aria-pressed={view === value} onClick={() => setView(value)}><span aria-hidden="true" className="experience-no">0{i+1}</span>{value}</button>)}
       </nav>
       {view === 'Personal' ? <section key="personal" aria-labelledby="personal-heading" className="grid view-flow">
         <article className="card">
-          <div className="label">01 / PLAN</div><h2 id="personal-heading">Plan a sample route</h2>
+          <div className="label">01 / PLAN</div><h2 id="personal-heading" tabIndex={-1}>Plan a sample route</h2>
           <form onSubmit={e => { e.preventDefault(); setResult(findRoute(origin,destination,mode)); }}>
             <div className="fields">
               <label>Starting point<select value={origin} onChange={e => { setOrigin(e.target.value as Place); setResult(null); }}>{places.map(p=><option key={p}>{p}</option>)}</select></label>
@@ -85,7 +104,7 @@ export default function Pilot() {
           <span className="badge">{roadReport.state}</span><p>{roadReport.detail}</p>
         </article>
       </section> : view === 'Business' ? <section key="business" aria-labelledby="business-heading" className="card view-flow">
-        <div className="label">WORKSPACE / SAMPLE TRIPS</div><h2 id="business-heading">Business trip ledger</h2>
+        <div className="label">WORKSPACE / SAMPLE TRIPS</div><h2 id="business-heading" tabIndex={-1}>Business trip ledger</h2>
         <p>Read-only workspace preview. Timing and mileage are not synced or exported.</p>
         <div className="tiles">{fleet.map(row => <div className="tile" key={row.id}>
           <h3>{row.id} · {row.label}</h3>
@@ -95,8 +114,9 @@ export default function Pilot() {
           <p>Actual duration: {formatMetric(elapsedMinutes(row.actualStart, row.actualEnd), 'min', 0)}</p>
           <p>Distance: {formatMetric(row.distanceKm, 'km')}</p>
         </div>)}</div>
+        <button type="button" className="guide-return" onClick={()=>document.getElementById('experience-business')?.focus()}>Choose another experience</button>
       </section> : <section key="commercial" aria-labelledby="fleet-heading" className="grid view-flow">
-        <article className="card"><div className="label">COMMERCIAL / FLEET</div><h2 id="fleet-heading">Vehicle movement</h2>
+        <article className="card"><div className="label">COMMERCIAL / FLEET</div><h2 id="fleet-heading" tabIndex={-1}>Vehicle movement</h2>
           <p>Snapshot {formatNairobi(DEMO_NOW)} · simulated</p>
           <div className="vehicles">{fleet.map(row => <button type="button" key={row.id} aria-pressed={row.id === selected} onClick={() => setSelected(row.id)}>
             <span><strong>{row.id} · {row.label}</strong><br/>{row.area} · Last seen {formatNairobi(row.lastSeen)}</span>

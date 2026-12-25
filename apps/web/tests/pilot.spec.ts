@@ -103,3 +103,66 @@ test('GoWay uses a distinct navy and blue theme with high contrast actions',asyn
   expect(await primary.evaluate(el=>getComputedStyle(el).color)).toBe('rgb(7, 28, 54)');
   expect(await page.evaluate(()=>getComputedStyle(document.documentElement).backgroundColor)).toBe('rgb(8, 19, 37)');
 });
+
+test('keyboard guide handoff preserves focus and the next action at phone width', async ({page}) => {
+  await page.setViewportSize({width:360,height:760});
+  await page.emulateMedia({reducedMotion:'reduce'});
+  const guide = page.getByRole('button',{name:'Getting started',exact:true});
+  for (const [experience, heading, next] of [
+    ['Personal','Plan a sample route','Starting point'],
+    ['Business','Business trip ledger','Choose another experience'],
+    ['Commercial','Vehicle movement','GW-101'],
+  ] as const) {
+    await page.goto('/');
+    await page.keyboard.press('Tab');
+    await expect(page.getByRole('link',{name:'GoWay'})).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(guide).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('heading',{name:'Getting started with GoWay'})).toBeFocused();
+    for (const choice of ['Personal','Business','Commercial']) {
+      await page.keyboard.press('Tab');
+      await expect(page.getByRole('button',{name:'Explore '+choice,exact:true})).toBeFocused();
+      if (choice === experience) break;
+    }
+    await page.keyboard.press('Enter');
+    const destination = page.getByRole('heading',{name:heading,exact:true});
+    await expect(destination).toBeFocused();
+    await expect(destination).toBeInViewport();
+    await expect(guide).toHaveAttribute('aria-expanded','false');
+    await page.keyboard.press('Tab');
+    if (experience === 'Personal') {
+      await expect(page.getByRole('combobox',{name:new RegExp('^'+next)})).toBeFocused();
+    } else {
+      await expect(page.getByRole('button',{name:new RegExp(next)})).toBeFocused();
+    }
+    if (experience === 'Business') {
+      await page.keyboard.press('Enter');
+      await expect(page.getByRole('button',{name:'Business',exact:true})).toBeFocused();
+      await page.keyboard.press('Tab');
+      await expect(page.getByRole('button',{name:'Commercial',exact:true})).toBeFocused();
+    }
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  }
+});
+
+test('keyboard guide can close to its toggle without changing experience', async ({page}) => {
+  await page.setViewportSize({width:360,height:760});
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.goto('/');
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Enter');
+  for(const name of ['Explore Personal','Explore Business','Explore Commercial']){
+    await page.keyboard.press('Tab');
+    await expect(page.getByRole('button',{name,exact:true})).toBeFocused();
+  }
+  await page.keyboard.press('Tab'); // Connection and privacy disclosure.
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('button',{name:'Close guide and return'})).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('button',{name:'Getting started'})).toBeFocused();
+  await expect(page.getByRole('heading',{name:'Plan a sample route'})).toBeVisible();
+  await page.keyboard.press('Tab');
+  await expect(page.getByText('Install this web pilot',{exact:true})).toBeFocused();
+});

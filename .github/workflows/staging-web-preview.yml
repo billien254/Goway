@@ -1,7 +1,7 @@
 name: Staging web preview
 on:
   push:
-    branches: [build/staging-trip-ui, build/routing-benchmark, build/pilot-trial, build/staging-trial-ui, build/fleet-fuel-summary, build/native-staging-identity, build/installable-web-pilot, build/static-fixture-export, build/native-trip-read, build/native-trip-completion, build/pilot-ui-guide, build/expressway-access-blue]
+    branches: [build/staging-trip-ui, build/routing-benchmark, build/pilot-trial, build/staging-trial-ui, build/fleet-fuel-summary, build/native-staging-identity, build/installable-web-pilot, build/static-fixture-export, build/native-trip-read, build/native-trip-completion, build/pilot-ui-guide, build/expressway-access-blue, fix/web-guide-focus]
 
 permissions:
   contents: read
@@ -43,16 +43,16 @@ jobs:
           GOWAY_TEST_TRIAL_DISABLED: '1'
         run: npm run test:e2e -w @goway/web -- -c playwright.staging.config.ts -g 'trial flag off'
       - name: Compile separate native staging bundles (no service access)
-        if: github.ref == 'refs/heads/build/native-staging-identity' || github.ref == 'refs/heads/build/native-trip-read' || github.ref == 'refs/heads/build/native-trip-completion' || github.ref == 'refs/heads/build/pilot-ui-guide' || github.ref == 'refs/heads/build/expressway-access-blue'
+        if: github.ref == 'refs/heads/build/native-staging-identity' || github.ref == 'refs/heads/build/native-trip-read' || github.ref == 'refs/heads/build/native-trip-completion' || github.ref == 'refs/heads/build/pilot-ui-guide' || (github.ref == 'refs/heads/build/expressway-access-blue' || github.ref == 'refs/heads/fix/web-guide-focus')
         env:
           EXPO_NO_TELEMETRY: '1'
           EXPO_PUBLIC_GOWAY_NATIVE_STAGING: '1'
-          EXPO_PUBLIC_GOWAY_NATIVE_TRIP_COMPLETION: ${{ (github.ref == 'refs/heads/build/native-trip-completion' || github.ref == 'refs/heads/build/pilot-ui-guide' || github.ref == 'refs/heads/build/expressway-access-blue') && '1' || '0' }}
+          EXPO_PUBLIC_GOWAY_NATIVE_TRIP_COMPLETION: ${{ (github.ref == 'refs/heads/build/native-trip-completion' || github.ref == 'refs/heads/build/pilot-ui-guide' || (github.ref == 'refs/heads/build/expressway-access-blue' || github.ref == 'refs/heads/fix/web-guide-focus')) && '1' || '0' }}
           EXPO_PUBLIC_GOWAY_SUPABASE_URL: 'https://nativefixture.supabase.co'
           EXPO_PUBLIC_GOWAY_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_fixture_native_only_000000'
         run: npm run build:mobile
       - name: Build isolated fixture-only static artifact
-        if: github.ref == 'refs/heads/build/static-fixture-export' || github.ref == 'refs/heads/build/pilot-ui-guide' || github.ref == 'refs/heads/build/expressway-access-blue'
+        if: github.ref == 'refs/heads/build/static-fixture-export' || github.ref == 'refs/heads/build/pilot-ui-guide' || (github.ref == 'refs/heads/build/expressway-access-blue' || github.ref == 'refs/heads/fix/web-guide-focus')
         env:
           GOWAY_STAGING_SIGN_IN: '1'
           GOWAY_SUPABASE_URL: 'https://forbidden-test.supabase.co'
@@ -65,7 +65,7 @@ jobs:
             exit 1
           fi
       - name: Exercise standalone static artifact on loopback (not hosted)
-        if: github.ref == 'refs/heads/build/static-fixture-export' || github.ref == 'refs/heads/build/pilot-ui-guide' || github.ref == 'refs/heads/build/expressway-access-blue'
+        if: github.ref == 'refs/heads/build/static-fixture-export' || github.ref == 'refs/heads/build/pilot-ui-guide' || (github.ref == 'refs/heads/build/expressway-access-blue' || github.ref == 'refs/heads/fix/web-guide-focus')
         run: npm run test:static-pilot
       - name: Record scope
         run: printf '%s\n' 'Synthetic browser adapter and default demo tests passed. No hosted staging, live data or real Auth browser integration verified.' >> "$GITHUB_STEP_SUMMARY"

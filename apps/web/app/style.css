@@ -72,3 +72,7 @@ footer{padding:1.6rem 0;color:var(--muted)}
 .vehicles button[aria-pressed=false] .vehicle-status[data-state="Moving"]{color:#a9eac3;border-color:#649579}
 .vehicles button[aria-pressed=false] .vehicle-status[data-state="Idle"]{color:#ffe0a0;border-color:#9b8151}
 .vehicles button[aria-pressed=false] .vehicle-status[data-state="Offline"]{color:#c2cddd;border-color:#718297}
+
+/* Focusable guide destinations remain out of the ordinary tab order. */
+.pilot-main h2[tabindex="-1"]{scroll-margin-block:1.25rem}
+.guide-return{margin-top:1rem;color:var(--accent)}
