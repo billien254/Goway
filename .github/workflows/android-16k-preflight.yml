@@ -1,7 +1,7 @@
 name: Android ARM64 and 16 KB preflight
 on:
   push:
-    branches: [test/android-16k-preflight, test/android-16k-first-launch-diagnostic, test/android-16k-release-preview]
+    branches: [test/android-16k-preflight, test/android-16k-first-launch-diagnostic, test/android-16k-release-preview, test/dec31-integrated-candidate]
 
 permissions:
   contents: read
@@ -18,6 +18,8 @@ jobs:
     env:
       CI: '1'
       EXPO_NO_TELEMETRY: '1'
+      EXPO_PUBLIC_GOWAY_NATIVE_STAGING: '0'
+      EXPO_PUBLIC_GOWAY_NATIVE_TRIP_COMPLETION: '0'
       ANDROID_SERIAL: emulator-5554
       ANDROID_IMAGE: system-images;android-37.0;google_apis_ps16k;x86_64
     steps:

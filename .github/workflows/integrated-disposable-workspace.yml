@@ -1,0 +1,111 @@
+name: Integrated candidate disposable profiles
+on:
+  push:
+    branches: [test/dec31-integrated-candidate]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: goway-integrated-disposable-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  disposable:
+    name: Disposable ${{ matrix.profile }}
+    if: github.repository == 'billien254/Goway' && !github.event.repository.private
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      CI: '1'
+      NEXT_TELEMETRY_DISABLED: '1'
+    # Never combine web and native completion in one fixture: both exercise
+    # synthetic trip tf. Each matrix job starts fresh local services.
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        include:
+          - profile: web-trip
+            needs_browser: true
+            browser: '1'
+            trial: '0'
+            trial_browser: '0'
+            native_identity: '0'
+            native_completion: '0'
+          - profile: trial-browser
+            needs_browser: true
+            browser: '0'
+            trial: '1'
+            trial_browser: '1'
+            native_identity: '0'
+            native_completion: '0'
+          - profile: native-completion
+            needs_browser: false
+            browser: '0'
+            trial: '0'
+            trial_browser: '0'
+            native_identity: '1'
+            native_completion: '1'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Install browser profile dependencies
+        if: matrix.needs_browser
+        run: npm ci --no-audit --no-fund
+      - name: Build web for actual disposable browser profile
+        if: matrix.needs_browser
+        env:
+          NEXT_TELEMETRY_DISABLED: '1'
+        run: |
+          npm run build:web
+          npx --no-install playwright install --with-deps chromium
+      - name: Verify standard runner tooling
+        run: |
+          docker info --format '{{.ServerVersion}}'
+          psql --version
+      - name: Install pinned disposable Supabase CLI
+        run: |
+          archive="$(mktemp)"
+          trap 'rm -f "$archive"' EXIT
+          curl --fail --silent --show-error --location --retry 2 \
+            https://github.com/supabase/cli/releases/download/v2.76.8/supabase_linux_amd64.tar.gz -o "$archive"
+          printf '%s  %s\n' '931bf9dea3b08fd8504fbdc3e44d24b2b7e19fe59d9fd5cc3323c76f45b26a9a' "$archive" | sha256sum --check --status
+          mkdir -p "$RUNNER_TEMP/goway-bin"
+          tar -xzf "$archive" -C "$RUNNER_TEMP/goway-bin" supabase
+          printf '%s\n' "$RUNNER_TEMP/goway-bin" >> "$GITHUB_PATH"
+      - name: Start fresh local disposable Supabase
+        run: |
+          supabase init
+          supabase start --exclude storage-api,imgproxy,realtime,mailpit,studio,postgres-meta,edge-runtime,logflare,vector,supavisor >/dev/null 2>&1 || {
+            echo "::error::Disposable Supabase failed to start; no profile assertions ran."
+            exit 1
+          }
+      - name: Verify exact isolated disposable profile
+        shell: bash
+        env:
+          GOWAY_BROWSER_DISPOSABLE: ${{ matrix.browser }}
+          GOWAY_TRIAL_DISPOSABLE: ${{ matrix.trial }}
+          GOWAY_TRIAL_BROWSER_DISPOSABLE: ${{ matrix.trial_browser }}
+          GOWAY_NATIVE_IDENTITY_DISPOSABLE: ${{ matrix.native_identity }}
+          GOWAY_NATIVE_COMPLETION_DISPOSABLE: ${{ matrix.native_completion }}
+          GOWAY_CANDIDATE_PROFILE: ${{ matrix.profile }}
+        run: |
+          set -o pipefail
+          flags="$GOWAY_BROWSER_DISPOSABLE$GOWAY_TRIAL_DISPOSABLE$GOWAY_TRIAL_BROWSER_DISPOSABLE$GOWAY_NATIVE_IDENTITY_DISPOSABLE$GOWAY_NATIVE_COMPLETION_DISPOSABLE"
+          case "$GOWAY_CANDIDATE_PROFILE:$flags" in
+            web-trip:10000|trial-browser:01100|native-completion:00011) ;;
+            *) echo "::error::Unexpected candidate profile flags"; exit 1 ;;
+          esac
+          supabase status -o json 2>/dev/null |
+            node supabase/integration/workspace.ci.mjs
+          printf '%s\n' "Exact source SHA: $GITHUB_SHA; isolated disposable profile: $GOWAY_CANDIDATE_PROFILE." >> "$GITHUB_STEP_SUMMARY"
+          printf '%s\n' 'Synthetic local Auth/PostgREST/PostgreSQL only. No hosted accounts, real data, commercial service, or native device.' >> "$GITHUB_STEP_SUMMARY"
+      - name: Stop disposable services
+        if: always()
+        run: supabase stop --no-backup >/dev/null 2>&1
