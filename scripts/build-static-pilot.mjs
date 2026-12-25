@@ -71,6 +71,8 @@ try {
       if (!entry.isFile() || !( /^(index|404|_not-found)\.html$/.test(rel) ||
           /^(_next\/static\/[^/]+\/|_next\/static\/chunks\/).+\.(js|css|woff2|json)$/.test(rel) ||
           /^(?:_not-found\/)?__next\.[a-zA-Z0-9_.-]+\.txt$/.test(rel) ||
+          // Windows Next export uses a nested segment for this exact not-found RSC file.
+          rel === '_not-found/__next._not-found/__PAGE__.txt' ||
           /^(?:index|_not-found)\.txt$/.test(rel) ||
           rel === '_headers' ||
           rel === 'goway-pilot.webmanifest' ||

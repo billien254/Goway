@@ -1,0 +1,52 @@
+name: Windows static walkthrough
+on:
+  push:
+    branches: [test/windows-walkthrough-package]
+
+permissions:
+  contents: read
+
+jobs:
+  windows-package:
+    if: github.repository == 'billien254/Goway' && !github.event.repository.private
+    runs-on: windows-2025
+    timeout-minutes: 20
+    env:
+      CI: '1'
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - run: npm ci --no-audit --no-fund
+      - name: Build isolated fixture-only static artifact
+        env:
+          GOWAY_STAGING_SIGN_IN: '1'
+          GOWAY_SUPABASE_URL: 'https://forbidden-test.supabase.co'
+          NEXT_PUBLIC_GOWAY_STATIC_SENTINEL: 'static-export-secret-sentinel-000'
+        shell: pwsh
+        run: |
+          npm run build:static-pilot
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $matches = Get-ChildItem dist/goway-static-pilot -Recurse -File | Where-Object { $_.Extension -notin '.png','.woff2' } | Select-String -SimpleMatch -Pattern 'static-export-secret-sentinel-000','forbidden-test.supabase.co'
+          if ($matches) { throw 'Unexpected synthetic environment sentinel in static assets' }
+      - name: Package, archive and extract into a new path with spaces
+        shell: pwsh
+        run: |
+          $package = Join-Path $env:RUNNER_TEMP 'GoWay package'
+          $zip = Join-Path $env:RUNNER_TEMP 'GoWay.zip'
+          $extract = Join-Path $env:RUNNER_TEMP 'GoWay extracted'
+          node scripts/package-static-pilot.mjs "$package"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Compress-Archive -LiteralPath $package -DestinationPath $zip
+          Expand-Archive -LiteralPath $zip -DestinationPath $extract
+          node scripts/test-static-package.mjs (Join-Path $extract 'GoWay package')
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Record scope
+        shell: pwsh
+        run: |
+          'Standard Windows VM: prebuilt ZIP, actual CMD launcher, integrity, loopback and collision checks. No physical device, public hosting, native app or live data.' >> $env:GITHUB_STEP_SUMMARY
