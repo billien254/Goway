@@ -23,7 +23,7 @@ Final run on 24 Dec 2026, 10:20 UTC. Public OSM points only; POIs/locality and a
 | Kencom bus station (1537502919) → mapped crossing near KICC (13134429073) | Walking/foot | 597 m / 422.537 s | 7.2 / 0.0 m | 218 ms | Crossing/entrance and accessibility not verified |
 | Kencom CBD → named JKIA road entrance (9767562073) | Driving/car | 13,784 m / 696.7 s | 7.2 / 0.0 m | 226 ms | Highway flag true; tolls, airport access and restrictions require separate validation |
 
-All four pass the dev boundary with `navigationAllowed:false`. For all four the engine did not report tolls, time restrictions or ferry use. The JKIA endpoint is itself tagged as a toll booth; the absence of a toll flag **does not establish a toll-free trip**. No audited restriction/link evidence, arrival timing accuracy, pedestrian crossings, airport entry permission or actual field conditions. The old fixture times are not replaced by these estimates.
+At the original #26 checkpoint, all four passed the coordinate-only dev boundary with `navigationAllowed:false`. The current generic script excludes the airport reference; replay that original case only in the pinned dedicated airport benchmark below, which additionally blocks semantic arrival requests. For all four the engine did not report tolls, time restrictions or ferry use. The JKIA endpoint is itself tagged as a toll booth; the absence of a toll flag **does not establish a toll-free trip**. No audited restriction/link evidence, arrival timing accuracy, pedestrian crossings, airport entry permission or actual field conditions. The old fixture times are not replaced by these estimates.
 
 ### Reproduce on disposable Linux (no hosted account)
 
@@ -46,7 +46,7 @@ PY
 engine/valhalla/bin/valhalla_build_admins -c valhalla.json kenya-261222.osm.pbf
 engine/valhalla/bin/valhalla_build_tiles -c valhalla.json -j 2 kenya-261222.osm.pbf
 ```
-From the GoWay monorepo, with Node 24, run `node scripts/routing-benchmark.mjs <absolute engine/valhalla/bin/valhalla_service> <absolute valhalla.json> 2026-12-22T21:21:12.000Z "Geofabrik Kenya public OSM extract 261222"`. Date and dataset must match the actual source header; do not infer freshness from request time. Run `npm test` for strict mode, malformed output, failure, no-route, timeout, snap and metadata tests without the engine.
+From the GoWay monorepo, with Node 24, run the three non-airport controls: `node scripts/routing-benchmark.mjs <absolute engine/valhalla/bin/valhalla_service> <absolute valhalla.json> 2026-12-22T21:21:12.000Z "Geofabrik Kenya public OSM extract 261222"`. Date and dataset must match the actual source header; do not infer freshness from request time. Run `npm test` for strict mode, malformed output, failure, no-route, timeout, snap and metadata tests without the engine.
 
 ## Provider choice and release gates
 
@@ -90,4 +90,40 @@ python scripts/inspect-expressway-policy.py /absolute/kenya-261222.osm.pbf
 node scripts/expressway-access-benchmark.mjs /absolute/valhalla_service /absolute/valhalla.json /absolute/kenya-261222.osm.pbf
 node --test packages/domain/test/expressway-audit.test.ts
 ```
-The script asserts the expected identified-way results, refusal categories, and longer reverse vehicle paths for one-way controls; any change requires re-evaluation. These controls demonstrate why we cannot yet enable production routing solely from default engine estimates. Next: broaden restriction policy and airport/turn/crossing/toll evidence, field validation and approved provider before any route is used for actual movement. No modification to fixture route times or navigation feature flag. OSM attribution/ODbL obligations remain.
+The script asserts the expected identified-way results, refusal categories, and longer reverse vehicle paths for one-way controls; any change requires re-evaluation. These controls demonstrate why we cannot yet enable production routing solely from default engine estimates. Next: broaden restriction policy, airport/turn/crossing/toll evidence and field validation before any route is used for actual movement. The dedicated airport audit below addresses destination identity, but does not certify arrival access. No modification to fixture route times or navigation feature flag. OSM attribution/ODbL obligations remain.
+
+## JKIA destination identity and access refusal — pinned public references (25 Dec 2026 EAT)
+
+A named airport reference is not a safe passenger arrival point. The Expressway operator's [published route map](https://nairobiexpressway.ke/downloads/Nairobi_Expressway_Route_Map_120522.pdf) distinguishes its JKIA toll access from the airport. The [Ministry of Roads and Transport master plan](https://www.transport.go.ke/sites/default/files/2026-03/Final%20Master%20Plan%20Report_0.pdf#page=107) identifies passenger terminals 1 and 2; [Kenya Airways' service page](https://www.kenya-airways.com/en-ug/plan/travel-services/meet-and-greet-premium-services/) names Terminal 1A. The [airport authority's service charter](https://www.kaa.go.ke/wp-content/uploads/delightful-downloads/2023/12/KAA-Service-Charter-Proposed-Review-Aug.pdf) identifies vehicle access/parking services in general. These sources establish distinct destinations, **not current legal road access, mode-specific permission, terminal assignments or prices**. No security/access bypass details or directions are part of this benchmark.
+
+Using exactly the reviewed 261222 PBF (both published MD5 and SHA-256 matched; same UTC header/sequence), rebuilt Valhalla 3.9.3 country tiles (95s, graph validation completed; no live traffic or timezone-aware proof). The inspector script independently confirms named public OSM objects and tags, using only their fixed IDs:
+- "JKIA Entrance" node 9767562073: `barrier=toll_booth`. **Not a passenger entrance.**
+- Terminal 1A way 1541438715 and Terminal 2 way 423403470: `aeroway=terminal`. These are mapped building references, not a verified curb or pedestrian door.
+- P3 way 301737580: `amenity=parking`, `parking=surface`, `fee=yes`; no explicit access tag. Mapped parking area only, not a validated passenger drop-off and not proven available for all modes.
+- Kencom origin node 1537502919: `amenity=bus_station`.
+
+The test point for a polygon is the arithmetic mean of its mapped vertices (including the closing vertex), not a surveyed entrance or geometric-area centroid. The inspector computes points locally from the dated source; no route geometry or actual trip data is stored. Before a named airport destination can be used, the exact public arrival endpoint, permitted travel modes, current operational access, and applicable fee/toll policy must be independently established. No such approved arrival link is known in this checkpoint.
+
+### Twelve isolated controls and semantic gate
+
+All distances below are **model diagnostics only** for a local coordinate probe from the fixed public Kencom reference, not a travel estimate to use. The ordinary route-development boundary could accept a coordinate result within its mode's snap threshold; the exact edge-walk audit separately recognizes controlled Expressway links. The new named-airport guard runs *before the provider call*, never substitutes a toll booth for a terminal, and refuses even a close snap to an unverified building or parking area.
+
+| Public reference only | Driving diagnostic | Motorcycle diagnostic | Walking diagnostic | Named-purpose guard |
+|---|---|---|---|---|
+| JKIA Entrance toll booth | 13,784 m; end snap 0.0 m | 13,784 m; end snap 0.0 m; restricted | 53.8 m end snap, exceeds 50 m limit | Wrong terminal purpose |
+| Terminal 1A building | 16,951 m; 81.5 m snap | 16,951 m; 81.5 m snap; restricted | 81.5 m end snap, exceeds limit | Terminal access unverified |
+| Terminal 2 building | 17,996 m; 33.2 m snap | 17,996 m; 33.2 m snap; restricted | 17,042 m; 33.2 m snap; no known controlled link observed | Terminal access unverified |
+| P3 mapped surface parking | 17,182 m; 9.2 m snap | 17,182 m; 9.2 m snap; restricted | 16,479 m; 9.2 m snap; no known controlled link observed | Parking access unverified |
+
+For all four driving and motorcycle probes, exact shape/edge coverage observed 19 known controlled and eight conservative-review Expressway ways (distinct IDs counted, no path IDs or route shape printed). Driving requires further review; motorcycle is prohibited there even though the model returned a nominally valid route. All 12 engine summaries reported `has_toll=false`, including controlled routes and the named toll booth: **never a toll-free assertion**. The two walking probes that passed the expressway-only audit still could not establish a suitable passenger arrival. Thus proximity, a valid transport mode label, and the absence of a toll flag are all insufficient.
+
+The typed `airportDestination` selection on the offline `requestRoute` boundary binds a purpose and exact OSM type/ID to the reviewed dataset. Unknown or changed identifiers/dataset, wrong purpose, and access-unverified airport references are refused before any provider call; even explicit engineering toll-reference purpose is reference-only. Twelve semantic controls plus toll/parking wrong-purpose checks made **zero guarded provider calls** and returned **no estimate or navigation**. The older coordinate-only general script now excludes airport probes; bare coordinates in the local engine remain a diagnostic, not a named-destination API. Runtime place search, GPS, tiles and public navigation remain disabled.
+
+Reproduce after building the exact reviewed public graph (as above, with pyosmium available in the disposable environment):
+```sh
+# Shows only fixed public POI identity/mapped reference; no path geometry.
+python scripts/inspect-airport-reference-policy.py /absolute/kenya-261222.osm.pbf
+node scripts/airport-destination-benchmark.mjs /absolute/valhalla_service /absolute/valhalla.json /absolute/kenya-261222.osm.pbf
+node --test packages/domain/test/airport-destination.test.ts
+```
+Pinned diagnostic observations are asserted to identify drift for review, not to demand unsafe behavior from a future engine. This is not actual passenger-access permission, pricing, directions, a host or field validation. All fixture journeys remain fictional and unchanged.

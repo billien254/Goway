@@ -69,7 +69,7 @@ Run on the exact reviewed candidate, documenting SHA, device/OS, local or approv
 
 ### Routing provider gate
 
-Four locally computed public-point Valhalla estimates passed the [benchmark boundary](ROUTING_BENCHMARK.md) on a dated OSM extract, not actual travel. No route service, tile/geocoder provider, live traffic or device GPS is enabled. Review and approve the actual production hosting, maps, access/toll and mode limitations, safe field checks and privacy controls separately.
+Actual local Valhalla controls on the [pinned dated OSM graph](ROUTING_BENCHMARK.md) exposed unsafe motorcycle proposals on known controlled Expressway links, incorrect walking snaps and ambiguity between a named JKIA toll booth, terminal buildings and mapped parking. The engineering gates suppress restricted/unverified paths and named airport arrivals with no validated access link; no provider call is made when the airport semantic guard refuses a selection. A short snap and no engine toll flag are not proof of a legal public arrival. No exact permitted passenger curb/drop-off route, live route service, tile/geocoder provider, traffic or GPS is enabled. Review and approve real provider hosting, maps, mode/access/toll evidence, safe field checks and privacy controls separately.
 
 ## Zero-upfront-cost pilot option (24 December 2026)
 

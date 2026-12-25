@@ -1,8 +1,11 @@
 // Offline development/benchmark boundary only. No configured live provider, GPS or maps.
+import { assessAirportDestination, type AirportDestinationSelection, type AirportDestinationRefusal } from './nairobi-airport-destination.ts';
 export const routingModes = ['Driving', 'Walking', 'Motorcycle'] as const;
 export type RoutingMode = typeof routingModes[number];
 export type Point = { lat: number; lon: number };
-export type RouteRequest = { origin: Point; destination: Point; mode: RoutingMode };
+// A named airport selection must include its semantic identity; raw coordinate
+// calls are only for explicitly labeled engineering diagnostics, never a terminal ETA.
+export type RouteRequest = { origin: Point; destination: Point; mode: RoutingMode; airportDestination?:AirportDestinationSelection };
 export type RouteSource = {
   kind: 'synthetic' | 'benchmark';
   provider: string;
@@ -14,7 +17,7 @@ export type RouteEstimate = {
   distanceMeters: number; durationSeconds: number; originSnapMeters: number; destinationSnapMeters: number;
   toll: 'reported' | 'not-reported' | 'unknown';
 };
-export type RouteFailure = 'invalid-request' | 'unsupported-mode' | 'no-route' | 'timeout' | 'unavailable' | 'invalid-response' | 'unverified-snap';
+export type RouteFailure = 'invalid-request' | 'unsupported-mode' | 'no-route' | 'timeout' | 'unavailable' | 'invalid-response' | 'unverified-snap' | AirportDestinationRefusal;
 export type RouteOutcome =
   | { status: 'estimate'; mode: RoutingMode; source: RouteSource; checkedAt: string; estimates: RouteEstimate[]; navigationAllowed: false }
   | { status: RouteFailure; navigationAllowed: false };
@@ -53,6 +56,9 @@ export async function requestRoute(input: unknown, provider: RouteProvider | nul
   options: { timeoutMs?: number; now?: () => number } = {}): Promise<RouteOutcome> {
   if (!object(input) || !validMode(input.mode) || !point(input.origin) || !point(input.destination) ||
       metersBetween(input.origin, input.destination) < 10) return failure('invalid-request');
+  // Semantic arrival policy is evaluated before any provider call, even if
+  // a bare-coordinate engineering probe could yield close road snaps.
+  if ('airportDestination' in input) return failure(assessAirportDestination(input.airportDestination));
   if (!provider) return failure('unavailable');
   if (!provider.modes.includes(input.mode)) return failure('unsupported-mode');
   const now = options.now?.() ?? Date.now();
