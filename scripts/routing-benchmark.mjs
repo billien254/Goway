@@ -17,13 +17,12 @@ const points = {
   upperHill:{lat:-1.294116,lon:36.812906}, // node 5380579643, Upper Hill locality
   kencom:{lat:-1.285640,lon:36.824990}, // node 1537502919, Kencom bus station
   kiccCrossing:{lat:-1.289266,lon:36.823958}, // node 13134429073, nearby mapped crossing, not confirmed KICC entrance
-  jkiaEntrance:{lat:-1.345893,lon:36.902463}, // node 9767562073, named JKIA entrance toll booth, not terminal
 };
 const cases=[
   {name:'Westlands reference to Upper Hill locality',origin:points.sarit,destination:points.upperHill,mode:'Driving'},
   {name:'Westlands reference to Upper Hill locality',origin:points.sarit,destination:points.upperHill,mode:'Motorcycle'},
   {name:'Kencom to mapped crossing near KICC',origin:points.kencom,destination:points.kiccCrossing,mode:'Walking'},
-  {name:'Kencom CBD to JKIA named road entrance',origin:points.kencom,destination:points.jkiaEntrance,mode:'Driving'},
+  // Airport references now use airport-destination-benchmark.mjs with exact PBF identity and semantic refusal checks.
 ];
 for(const {name,...req} of cases){
   let flags=null;
