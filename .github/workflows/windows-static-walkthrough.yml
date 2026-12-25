@@ -23,7 +23,17 @@ jobs:
           node-version: '24'
           package-manager-cache: false
       - run: npm ci --no-audit --no-fund
-      - run: npm run build:static-pilot
+      - name: Build isolated fixture-only static artifact
+        env:
+          GOWAY_STAGING_SIGN_IN: '1'
+          GOWAY_SUPABASE_URL: 'https://forbidden-test.supabase.co'
+          NEXT_PUBLIC_GOWAY_STATIC_SENTINEL: 'static-export-secret-sentinel-000'
+        shell: pwsh
+        run: |
+          npm run build:static-pilot
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $matches = Get-ChildItem dist/goway-static-pilot -Recurse -File | Where-Object { $_.Extension -notin '.png','.woff2' } | Select-String -SimpleMatch -Pattern 'static-export-secret-sentinel-000','forbidden-test.supabase.co'
+          if ($matches) { throw 'Unexpected synthetic environment sentinel in static assets' }
       - name: Package, archive and extract into a new path with spaces
         shell: pwsh
         run: |
