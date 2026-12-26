@@ -1,22 +1,22 @@
 # December 31 candidate evidence matrix
 
-Status: **synthetic candidate, not published**. This checkpoint configures a same-source
-verification pass, not a declaration that the integrations or simulators passed.
-Parent: `117924a7f2c871c48896418e316fc97f80a4df52` (PR #39); public develop reference:
-`ae8087899e1663d21ba3c94694575205be7ff257`. The candidate's exact commit is
-recorded by GitHub Actions (`GITHUB_SHA`); use that commit, run IDs and the named
-step receipts, not a green overall badge or the mutable branch name.
+Status: **synthetic candidate, not published**. The integrated baseline
+[PR #40](https://github.com/billien254/Goway/pull/40) was tested at
+`55830471501ec8d1f1d6379e5d4b3c621c169008`; public develop remains
+`ae8087899e1663d21ba3c94694575205be7ff257`. Later scoped checkpoints have
+separate receipts. Neither an earlier test nor a skipped step qualifies a newer
+candidate automatically.
 
-## Required evidence on the same SHA
+## Integrated baseline #40 exact SHA: 5 of 6 jobs passed
 
-| Job | Required observed result | Current status before candidate runs |
-| --- | --- | --- |
-| Staging web preview | 74 unit/embedded DB tests; types, build, all browser profiles (13 default, 7 staging, 2 UTC, 1 trial-off, 12 static), separate enabled native bundle compilation, static SHA check and no synthetic sentinel, loopback isolation | pending candidate; [parent web job](https://github.com/billien254/Goway/actions/runs/51737806892/job/159941455861) executed all named steps successfully |
-| Disposable web-trip | workspace / role / tenant checks, actual local Auth/PostgREST browser completion, committed-response loss/exact replay and persisted independent readback, revocation, cleanup | pending; [earlier browser/fuel integration](https://github.com/billien254/Goway/actions/runs/51585152204) |
-| Disposable trial-browser | local Auth/PostgREST trial grant scope, concurrent start, month expiry/replay, actual browser trial and revocation, cleanup | pending; [earlier trial browser integration](https://github.com/billien254/Goway/actions/runs/51580036949) |
-| Disposable native-completion | real local Auth/PostgREST native session controller/role changes, assigned-driver completion, committed-response loss/exact replay and stored trip readback, cleanup | pending; [earlier native controller integration](https://github.com/billien254/Goway/actions/runs/51648089233) (Node transport, not a native UI) |
-| Android ARM64 and 16 KB preflight | non-debuggable test-signed APK, ARM64 and x86_64 ELF and APK ZIP alignment, permissions, 16,384-byte x86_64 offline emulator with compatibility disabled, all experiences | pending; [earlier 16 KB preview](https://github.com/billien254/Goway/actions/runs/51379691814) |
-| iOS pilot simulator smoke | standard ARM64 runner, readiness before build, release simulator bundle/native storyboard, same simulator cold install and launch, three journeys, privacy syntax | pending; older #18 smoke succeeded, #29/#30 builds succeeded but simulator boot timed out; #35 no runner assigned. One bounded attempt, record precise unavailable phase. |
+| Job | Observed outcome (exact #40) |
+| --- | --- |
+| [Staging web preview](https://github.com/billien254/Goway/actions/runs/51748230467/job/159974830978) | PASS: 74 unit/embedded DB tests; types, build, 35 browser checks (13 default, 7 staging, 2 UTC, 1 trial-off, 12 static); separate enabled native bundle compile; 26 static files/669698 bytes, SHA check, synthetic sentinel isolation and loopback. |
+| [Disposable web-trip](https://github.com/billien254/Goway/actions/runs/51748230508/job/159974831615) | PASS: actual isolated Auth/PostgREST browser trip/fuel, tenant/role checks, persisted readback and cleanup. |
+| [Disposable trial-browser](https://github.com/billien254/Goway/actions/runs/51748230508/job/159974831202) | PASS: actual isolated trial grant scope, expiry, browser trial, revocation and cleanup. |
+| [Disposable native-completion](https://github.com/billien254/Goway/actions/runs/51748230508/job/159974831451) | PASS: actual isolated native controller identity, trip completion, exact replay/readback and cleanup (Node transport, not device UI). |
+| [Android ARM64 and 16 KB preflight](https://github.com/billien254/Goway/actions/runs/51748230437/job/159974831018) | PASS: non-debuggable test-signed APK, ARM64/x86_64 ELF and ZIP alignment, permission inventory, 16384-byte x86_64 offline emulator compatibility disabled, all three fixture experiences. No physical ARM64 or final signed AAB. |
+| [iOS simulator smoke](https://github.com/billien254/Goway/actions/runs/51748230425/job/159974830582) | NOT VERIFIED: nine helper tests, selected iPhone 17 boot (4.5s), bootstatus completed (154.6s), then selected-inventory query timed out after 20s. Diagnostic inventory unavailable; selected shutdown succeeded. No build, install, UI or privacy lint ran on #40. |
 
 Disposable profiles must be separate fresh runners. Web trip recording and native
 completion exercise the same fictional trip `tf`; enabling them together would
@@ -29,15 +29,44 @@ standard Linux/Apple Silicon runners, no premium workers or hosting.
 
 ## Local walkthrough and open release gates
 
-The latest blue #38 walkthrough ZIP has the same fixture UI as #39 but must not
-be called a new candidate build. For the final package, check its hash, extract
-into a new path containing spaces, print/verify the expected build identity on
-the fixed local port 3116, and fail explicitly if an unrelated server owns it.
-Start with Node 24, open Getting started and all three experiences;
-if Node is missing, do not claim the optional portable runtime works on Windows
-until exercised. Local loopback while the server remains running is not hosted
-offline caching, physical Windows/Android/iPhone install or public access.
-A physical test and owner walkthrough remain outstanding.
+[PR #41](https://github.com/billien254/Goway/pull/41) added an independent
+Windows package/launcher checkpoint; head
+`ab6494af731d2be819f023904571f388b85d9cc7`. It did not rerun the integrated
+matrix. [Windows 2025 VM job](https://github.com/billien254/Goway/actions/runs/51835447093/job/160253747738)
+passed after the first run rejected a Windows-generated RSC filename. Actual CMD
+launcher, extracted path with spaces, corrupt/missing/extra asset refusal, build
+receipt, occupied-port refusal and owned process shutdown passed. VM-generated
+asset manifest SHA-256:
+`b9344835a76cf495e05aa7f043b0619cce6b75e287264dd1664afc1c193a814b`
+(26 files, 669722 bytes).
+
+Separately delivered **GoWay-verified-local-walkthrough.zip** (Linux-built and
+independently tested exact ZIP, same launcher and fixture UI; not the
+byte-identical VM artifact):
+- ZIP SHA-256: `9094a742f04a5e16ecf10cab8df903c0509deb72b8f3b0560a0417e486530106`.
+- Asset manifest SHA-256: `52711d78093b95309e3852380e0bec95ae234b36dca193a4c825101c0c0c66c4`.
+- Exact extracted package passed local startup/integrity/collision/shutdown and
+  Chromium three-experience checks at 360 px. No physical laptop tested.
+
+Extract into a fresh folder; Node 24 is required. Run START-WINDOWS.bat, wait
+for READY, keep its console open, and manually open the printed
+http://127.0.0.1:3116/ URL (the launcher does not auto-open a browser). Compare
+the local build receipt to the **asset manifest** hash, not the ZIP hash.
+If port 3116 is occupied, close only your known previous preview and retry.
+This remains a local fictional walkthrough, not a hosted PWA, offline caching,
+physical device install, or real navigation.
+
+## Next iOS checkpoint
+
+Bounded named inventory phases require exactly the selected Booted device.
+Only a timed-out inventory query immediately after successful bootstatus may
+retry once (20s then 30s; no alternative device, reboot, or retry of wrong,
+malformed, or unavailable state). The generic unsigned ARM64 simulator compile
+and privacy-manifest syntax steps report separately even if selection or
+preboot fails; install/launch and Maestro require positive readiness. The final
+job must fail if initial readiness was not verified, even when compilation
+passes. A successful build alone is not a simulator UI pass. Results belong to
+the actual new commit/run; do not reuse #40 or #41 as new test receipts.
 
 The actual dated local routing diagnostics and named-airport guard are in
 [ROUTING_BENCHMARK.md](ROUTING_BENCHMARK.md); this pass does not run a live engine,
