@@ -22,6 +22,8 @@ class FakeRun:
             raise subprocess.TimeoutExpired(args,kw['timeout'])
         if command=="list":
             state=next(self.states)
+            if isinstance(state, BaseException): raise state
+            if isinstance(state, dict): return SimpleNamespace(stdout=json.dumps(state))
             return SimpleNamespace(stdout=json.dumps({"devices":{"iOS": [
                 {"udid":ID,"state":state,"isAvailable":True},
                 {"udid":OTHER,"state":"Booted","isAvailable":True}
@@ -79,6 +81,41 @@ class ReadinessTests(unittest.TestCase):
         self.assertEqual(r.calls[-1][0],["xcrun","simctl","shutdown",ID])
         s=FakeRun(["Shutdown"]);qa.shutdown(ID,s)
         self.assertEqual(self.commands(s),["list"])
+    def test_initial_inventory_timeout_recovers_once_without_reboot(self):
+        r=FakeRun(["Shutdown",subprocess.TimeoutExpired("list",20),"Booted"])
+        qa.preboot(ID,r)
+        self.assertEqual(self.commands(r),["list","boot","bootstatus","list","list"])
+        self.assertEqual([r.calls[i][1]["timeout"] for i in (3,4)],[20,30])
+        self.assertEqual(r.calls[3][0],r.calls[4][0])
+    def test_retry_timeout_is_bounded_and_does_not_install(self):
+        r=FakeRun(["Booted",subprocess.TimeoutExpired("list",20),subprocess.TimeoutExpired("list",30)])
+        with self.assertRaisesRegex(qa.InventoryTimeout,"after-post-build-readiness-inventory-retry"):
+            qa.install_launch(ID,"/tmp/GoWay.app",r)
+        self.assertEqual(self.commands(r),["list","bootstatus","list","list"])
+    def test_query_error_not_retried(self):
+        r=FakeRun(["Booted",subprocess.CalledProcessError(1,"list")])
+        with self.assertRaisesRegex(qa.ReadinessError,"simctl exited 1"):
+            qa.install_launch(ID,"/tmp/GoWay.app",r)
+        self.assertEqual(self.commands(r),["list","bootstatus","list"])
+    def test_retry_wrong_selected_state_never_installs(self):
+        r=FakeRun(["Booted",subprocess.TimeoutExpired("list",20),"Shutdown"])
+        with self.assertRaisesRegex(qa.ReadinessError,"Expected Booted"):
+            qa.install_launch(ID,"/tmp/GoWay.app",r)
+        self.assertEqual(self.commands(r),["list","bootstatus","list","list"])
+    def test_unavailable_duplicate_malformed_not_retried(self):
+        good={"udid":ID,"state":"Booted","isAvailable":True}
+        for inventory in ({"devices":[]},{"devices":{"iOS":[good,good]}},
+                          {"devices":{"iOS":[{**good,"isAvailable":False}]}},
+                          {"devices":{"iOS":[{**good,"state":"unexpected"}]}}):
+            r=FakeRun(["Booted",inventory])
+            with self.assertRaises(qa.ReadinessError):
+                qa.install_launch(ID,"/tmp/GoWay.app",r)
+            self.assertEqual(self.commands(r),["list","bootstatus","list"])
+    def test_preboot_timeout_never_attempts_boot(self):
+        r=FakeRun([subprocess.TimeoutExpired("list",20)])
+        with self.assertRaisesRegex(qa.InventoryTimeout,"before-boot-inventory"):
+            qa.preboot(ID,r)
+        self.assertEqual(self.commands(r),["list"])
     def test_uuid_never_accepts_all_or_booted(self):
         for value in ["all","booted","a"*36]:
             with self.assertRaises(qa.ReadinessError):qa.validate_udid(value)

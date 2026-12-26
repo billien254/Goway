@@ -11,6 +11,7 @@ import uuid
 
 BUNDLE = "dev.goway.pilot"
 LIST_TIMEOUT = 20
+LIST_RETRY_TIMEOUT = 30
 BOOT_TIMEOUT = 60
 BOOT_READY_TIMEOUT = 360
 RECHECK_TIMEOUT = 90
@@ -32,26 +33,54 @@ def validate_udid(value):
     return value
 
 
-def device_state(udid, run=subprocess.run):
-    """Read simctl JSON; not a dump of device logs or runner environment."""
-    result = run(["xcrun", "simctl", "list", "-j", "devices"],
-                 check=True, timeout=LIST_TIMEOUT, capture_output=True, text=True)
-    data = json.loads(result.stdout)
-    choices = [d for group in data["devices"].values() for d in group
-               if d.get("udid", "").upper() == udid.upper()]
+class InventoryTimeout(ReadinessError):
+    """Only this failure permits one bounded read-only re-query."""
+
+
+def device_state(udid, run=subprocess.run, *, label="selected-inventory", seconds=LIST_TIMEOUT):
+    """Read selected state; never log raw simctl inventory or stderr."""
+    validate_udid(udid)
+    start = time.monotonic()
+    print(f"iOS phase {label}: starting (timeout {seconds}s)", flush=True)
+    try:
+        result = run(["xcrun", "simctl", "list", "-j", "devices"],
+                     check=True, timeout=seconds, capture_output=True, text=True)
+    except subprocess.TimeoutExpired:
+        raise InventoryTimeout(f"{label}: timed out after {seconds}s") from None
+    except subprocess.CalledProcessError as error:
+        raise ReadinessError(f"{label}: simctl exited {error.returncode}") from None
+    except OSError:
+        raise ReadinessError(f"{label}: could not invoke simctl") from None
+    try:
+        data = json.loads(result.stdout)
+        groups = data["devices"]
+        if not isinstance(groups, dict) or not all(isinstance(g, list) for g in groups.values()):
+            raise TypeError
+        devices = [d for g in groups.values() for d in g]
+        if not all(isinstance(d, dict) and isinstance(d.get("udid"), str) for d in devices):
+            raise TypeError
+        choices = [d for d in devices if d["udid"].upper() == udid.upper()]
+    except (ValueError, KeyError, TypeError):
+        raise ReadinessError(f"{label}: malformed inventory") from None
     if len(choices) != 1:
-        raise ReadinessError("Selected simulator not found uniquely.")
+        raise ReadinessError(f"{label}: selected simulator not found uniquely.")
     state = choices[0].get("state")
-    if not isinstance(state, str) or not state:
-        raise ReadinessError("Selected simulator has no state.")
+    if state not in ("Shutdown", "Booted", "Booting", "Shutting Down", "Creating"):
+        raise ReadinessError(f"{label}: invalid selected simulator state.")
     if choices[0].get("isAvailable") is not True:
-        raise ReadinessError("Selected simulator is unavailable.")
+        raise ReadinessError(f"{label}: selected simulator is unavailable.")
+    print(f"iOS phase {label}: completed in {time.monotonic()-start:.1f}s (selected state {state})", flush=True)
     return state
 
 
-def require_state(udid, expected, run=subprocess.run):
-    state = device_state(udid, run)
-    print(f"Selected simulator state: {state}", flush=True)
+def require_state(udid, expected, run=subprocess.run, *, label="selected-inventory", retry_timeout=False):
+    try:
+        state = device_state(udid, run, label=label)
+    except InventoryTimeout as error:
+        if not retry_timeout:
+            raise
+        print(f"{error}; retrying selected inventory once, without boot/recovery.", flush=True)
+        state = device_state(udid, run, label=label+"-retry", seconds=LIST_RETRY_TIMEOUT)
     if state != expected:
         raise ReadinessError(f"Expected {expected}, observed {state}; no automatic recovery.")
 
@@ -70,18 +99,18 @@ def phase(label, args, seconds, run=subprocess.run):
 
 def preboot(udid, run=subprocess.run):
     # Before dependency install and compilation, not competing with xcodebuild.
-    require_state(udid, "Shutdown", run)
+    require_state(udid, "Shutdown", run, label="before-boot-inventory")
     phase("boot", ["boot", udid], BOOT_TIMEOUT, run)
     # Boot already requested: do not pass an option that could initiate a second boot.
     phase("initial-readiness", ["bootstatus", udid], BOOT_READY_TIMEOUT, run)
-    require_state(udid, "Booted", run)
+    require_state(udid, "Booted", run, label="after-initial-readiness-inventory", retry_timeout=True)
 
 
 def ready(udid, run=subprocess.run):
     # Check after the build; a lost simulator is an infrastructure failure.
-    require_state(udid, "Booted", run)
+    require_state(udid, "Booted", run, label="before-install-inventory")
     phase("post-build-readiness", ["bootstatus", udid], RECHECK_TIMEOUT, run)
-    require_state(udid, "Booted", run)
+    require_state(udid, "Booted", run, label="after-post-build-readiness-inventory", retry_timeout=True)
 
 
 def install_launch(udid, app, run=subprocess.run):
@@ -94,7 +123,7 @@ def shutdown(udid, run=subprocess.run):
     # A failed inventory should not prevent an attempt to stop the *selected*
     # disposable device. Never use the all/booted aliases.
     try:
-        state = device_state(udid, run)
+        state = device_state(udid, run, label="shutdown-inventory")
     except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError, ReadinessError):
         state = "Unknown"
     if state == "Shutdown":
@@ -124,7 +153,7 @@ def main(args):
               (f": {error}" if isinstance(error,ReadinessError) else ""),file=sys.stderr,flush=True)
         try:
             validate_udid(udid)
-            print(f"Selected simulator after failure: {device_state(udid)}",file=sys.stderr,flush=True)
+            print(f"Selected simulator after failure: {device_state(udid, label='failure-diagnostic-inventory')}",file=sys.stderr,flush=True)
         except (ReadinessError, OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError):
             print("Selected simulator state unavailable after failure.",file=sys.stderr,flush=True)
         raise SystemExit(1)
