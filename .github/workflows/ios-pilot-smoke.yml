@@ -1,7 +1,7 @@
 name: iOS pilot simulator smoke test
 on:
   push:
-    branches: [test/ios-pilot-smoke, test/integrated-native-pilot, build/fleet-fuel-summary, build/native-staging-identity, test/ios-readiness-preboot, test/dec31-integrated-candidate, test/ios-inventory-diagnostics]
+    branches: [test/ios-pilot-smoke, test/integrated-native-pilot, build/fleet-fuel-summary, build/native-staging-identity, test/ios-readiness-preboot, test/dec31-integrated-candidate, test/ios-inventory-diagnostics, test/ios-deferred-inventory]
 
 permissions:
   contents: read
@@ -48,16 +48,15 @@ jobs:
         run: |
           udid="$(xcrun simctl list -j | python3 apps/mobile/qa/ios_simulator.py select)"
           printf 'GOWAY_SIM_UDID=%s\n' "$udid" >> "$GITHUB_ENV"
-      - name: Preboot and verify selected simulator before compilation
+      - name: Preboot selected simulator and record readiness checkpoint
         id: preboot
         if: steps.select.outcome == 'success'
         # Keep the independent generic simulator build verdict even if preboot fails.
-        # The final readiness assertion fails the job; this is not a skipped-green smoke.
+        # Deferred timeout is not readiness; the final assertion requires install and UI.
         continue-on-error: true
         timeout-minutes: 10
         run: |
-          python3 apps/mobile/qa/ios_readiness.py preboot "$GOWAY_SIM_UDID"
-          printf '%s\n' 'Selected iPhone Simulator boot readiness passed before app build.' >> "$GITHUB_STEP_SUMMARY"
+          python3 apps/mobile/qa/ios_readiness.py preboot-checkpoint "$GOWAY_SIM_UDID"
       - name: Install pinned app dependencies
         run: npm ci --no-audit --no-fund
       - name: Generate the disposable iOS project
@@ -101,12 +100,15 @@ jobs:
           PY
       - name: Recheck boot readiness, install and cold launch without Metro
         id: install_launch
-        if: steps.preboot.outcome == 'success'
+        if: >-
+          steps.preboot.outcome == 'success' &&
+          steps.preboot.outputs.selected_udid == env.GOWAY_SIM_UDID &&
+          (steps.preboot.outputs.readiness == 'verified' || steps.preboot.outputs.readiness == 'deferred_timeout')
         timeout-minutes: 7
         shell: bash
         run: |
           python3 apps/mobile/qa/ios_readiness.py install-launch "$GOWAY_SIM_UDID" "$GOWAY_SIM_APP"
-          printf '%s\n' 'Selected simulator remained ready, installed the fixture and cold launched without Metro.' >> "$GITHUB_STEP_SUMMARY"
+          printf '%s\n' 'Fresh selected simulator readiness confirmed; fixture installed and cold launched without Metro.' >> "$GITHUB_STEP_SUMMARY"
       - if: steps.install_launch.outcome == 'success'
         uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with:
@@ -125,6 +127,7 @@ jobs:
           test -x "$kit/maestro/bin/maestro"
           printf '%s\n' "$kit/maestro/bin" >> "$GITHUB_PATH"
       - name: Exercise Personal, Business and Commercial fixtures
+        id: smoke
         if: steps.install_launch.outcome == 'success'
         run: |
           maestro --device "$GOWAY_SIM_UDID" test apps/mobile/qa/ios_pilot_smoke.yml
@@ -134,9 +137,14 @@ jobs:
         timeout-minutes: 2
         if: always() && env.GOWAY_SIM_UDID != ''
         run: python3 apps/mobile/qa/ios_readiness.py shutdown "$GOWAY_SIM_UDID"
-      - name: Assert initial simulator readiness was actually verified
-        if: always() && (steps.select.outcome != 'success' || steps.preboot.outcome != 'success')
+      - name: Assert actual selected simulator install and UI verification
+        if: >-
+          always() &&
+          (steps.select.outcome != 'success' || steps.preboot.outcome != 'success' ||
+          steps.preboot.outputs.selected_udid != env.GOWAY_SIM_UDID ||
+          (steps.preboot.outputs.readiness != 'verified' && steps.preboot.outputs.readiness != 'deferred_timeout') ||
+          steps.install_launch.outcome != 'success' || steps.smoke.outcome != 'success')
         shell: bash
         run: |
-          printf '%s\n' 'Simulator selection or preboot was not verified. No install or UI pass; inspect the separately reported build and manifest steps.' >> "$GITHUB_STEP_SUMMARY"
+          printf '%s\n' 'Simulator install or UI verification did not complete successfully. Inspect the individual readiness, build, manifest, install and smoke steps; deferred inventory alone is never a pass.' >> "$GITHUB_STEP_SUMMARY"
           exit 1

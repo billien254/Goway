@@ -4,6 +4,7 @@ This helper never selects a second device, erases, reboots on failure, or instal
 until boot readiness was verified. Only selected-device state is logged.
 """
 import json
+import os
 import subprocess
 import sys
 import time
@@ -18,6 +19,8 @@ RECHECK_TIMEOUT = 90
 INSTALL_TIMEOUT = 120
 LAUNCH_TIMEOUT = 60
 SHUTDOWN_TIMEOUT = 45
+VERIFIED = "verified"
+DEFERRED_TIMEOUT = "deferred_timeout"
 
 
 class ReadinessError(RuntimeError):
@@ -97,13 +100,31 @@ def phase(label, args, seconds, run=subprocess.run):
     print(f"iOS phase {label}: completed in {time.monotonic()-start:.1f}s", flush=True)
 
 
-def preboot(udid, run=subprocess.run):
+def preboot(udid, run=subprocess.run, *, allow_deferred=False):
     # Before dependency install and compilation, not competing with xcodebuild.
     require_state(udid, "Shutdown", run, label="before-boot-inventory")
     phase("boot", ["boot", udid], BOOT_TIMEOUT, run)
     # Boot already requested: do not pass an option that could initiate a second boot.
     phase("initial-readiness", ["bootstatus", udid], BOOT_READY_TIMEOUT, run)
-    require_state(udid, "Booted", run, label="after-initial-readiness-inventory", retry_timeout=True)
+    try:
+        require_state(udid, "Booted", run, label="after-initial-readiness-inventory", retry_timeout=True)
+    except InventoryTimeout:
+        # Only the second inventory timeout after successful boot AND bootstatus
+        # may defer. A fresh post-build positive proof is still mandatory.
+        if not allow_deferred:
+            raise
+        print("Initial selected inventory deferred after two timeouts; no readiness proof yet.", flush=True)
+        return DEFERRED_TIMEOUT
+    return VERIFIED
+
+
+def write_checkpoint(udid, result, output):
+    validate_udid(udid)
+    if result not in (VERIFIED, DEFERRED_TIMEOUT) or not output:
+        raise ReadinessError("Invalid preboot checkpoint output.")
+    with open(output, "a", encoding="utf-8") as stream:
+        stream.write(f"readiness={result}\nselected_udid={udid}\n")
+
 
 
 def ready(udid, run=subprocess.run):
@@ -133,13 +154,18 @@ def shutdown(udid, run=subprocess.run):
 
 
 def main(args):
-    if len(args) not in (2,3) or args[0] not in ("preboot","install-launch","shutdown"):
-        raise SystemExit("Usage: ios_readiness.py preboot|shutdown UUID; install-launch UUID APP")
+    if len(args) not in (2,3) or args[0] not in ("preboot","preboot-checkpoint","install-launch","shutdown"):
+        raise SystemExit("Usage: ios_readiness.py preboot|preboot-checkpoint|shutdown UUID; install-launch UUID APP")
     action, udid = args[:2]
     try:
         validate_udid(udid)
         if action == "preboot" and len(args)==2:
             preboot(udid)
+        elif action == "preboot-checkpoint" and len(args)==2:
+            output = os.environ.get("GITHUB_OUTPUT")
+            if not output:
+                raise ReadinessError("Preboot checkpoint requires a GitHub step output file.")
+            write_checkpoint(udid, preboot(udid, allow_deferred=True), output)
         elif action == "install-launch" and len(args)==3:
             install_launch(udid,args[2])
         elif action == "shutdown" and len(args)==2:

@@ -56,17 +56,35 @@ If port 3116 is occupied, close only your known previous preview and retry.
 This remains a local fictional walkthrough, not a hosted PWA, offline caching,
 physical device install, or real navigation.
 
-## Next iOS checkpoint
+## iOS build checkpoint #42
 
-Bounded named inventory phases require exactly the selected Booted device.
-Only a timed-out inventory query immediately after successful bootstatus may
-retry once (20s then 30s; no alternative device, reboot, or retry of wrong,
-malformed, or unavailable state). The generic unsigned ARM64 simulator compile
-and privacy-manifest syntax steps report separately even if selection or
-preboot fails; install/launch and Maestro require positive readiness. The final
-job must fail if initial readiness was not verified, even when compilation
-passes. A successful build alone is not a simulator UI pass. Results belong to
-the actual new commit/run; do not reuse #40 or #41 as new test receipts.
+[PR #42](https://github.com/billien254/Goway/pull/42) at
+`e17074e0991467c2c62662f70e85c82c87766ba8`:
+[exact job](https://github.com/billien254/Goway/actions/runs/51907133611/job/160483708296).
+**Build PASS**: Xcode 27.1 ARM64 unsigned generic iPhone Simulator SDK 27.1
+build, bundled JS, compiled SplashScreen storyboard and ten privacy resource
+syntax lints. **Simulator UI NOT VERIFIED**: 15 helper tests and selection
+passed; selected iPhone Duo Shutdown query 0.4s, boot 4.8s, bootstatus
+197.1s, then 20s inventory, 30s retry and 20s diagnostic query timed out.
+Install, launch and Maestro were skipped and the final assertion failed.
+After compilation the selected shutdown-stage query returned Booted in 4.7s;
+shutdown completed in 4.1s. This observation is not install readiness.
+
+## Targeted deferred-inventory candidate
+
+Only successful boot and bootstatus followed by **both** selected-inventory
+timeouts can emit the structured `deferred_timeout` checkpoint for the exact
+selected UDID. Normal `verified` is issued only after a positive initial read.
+A wrong, unavailable, missing, duplicate, malformed or hard-error state, or
+selection/boot failure, never qualifies for deferral. No alternate or reboot.
+The generic unsigned ARM64 simulator compile and privacy-manifest syntax still
+report independently. The deferred case may enter the post-build gate but must
+pass a fresh selected Booted read, normal bounded post-build bootstatus and
+another positive read before install. A deferred checkpoint is not a pass.
+Final actual selected install/launch and Maestro step outcomes must both be
+successful; no green skipped UI verdict. The new commit's runner outcome must
+be recorded separately from #42; no automatic claim of physical iOS, signature,
+App Store disclosure, or production readiness.
 
 The actual dated local routing diagnostics and named-airport guard are in
 [ROUTING_BENCHMARK.md](ROUTING_BENCHMARK.md); this pass does not run a live engine,
